@@ -61,6 +61,62 @@ Before implementing any significant architectural or design decision (new depend
 
 Never skip straight to execution on a decision that is hard to reverse.
 
+### Modularity and Reuse
+- Every piece of logic should live in exactly one place. If you write it twice, extract it.
+- Functions and components do one thing. If you need "and" to describe what it does, split it.
+- Shared utilities go in a dedicated module (`src/utils/`, `app/utils/`) — not inlined in the file that first needed them.
+- Reuse before you rebuild. Check what already exists before writing something new.
+- No copy-paste code. If you're copying, you're creating a future inconsistency.
+
+### File and Folder Organization
+Structure is a communication tool. The layout of files tells the next reader — human or AI — what the system is and how it's divided. Follow these rules:
+
+**General**
+- One concern per file. A file that does two unrelated things is two files.
+- File names must describe what is inside. `utils.py` is not a name. `match_scoring.py` is.
+- No dumping ground directories. `misc/`, `helpers/`, `common/` without further structure are red flags.
+- Keep related code close. Files that always change together probably belong in the same directory.
+
+**Backend (`backend/app/`)**
+```
+app/
+  main.py          # FastAPI app init and middleware only
+  config.py        # Settings and env vars
+  database.py      # DB engine and session
+  models/          # SQLAlchemy ORM models, one file per domain entity
+  schemas/         # Pydantic request/response schemas, mirroring models/
+  routers/         # One router file per resource (teams.py, matches.py, events.py)
+  services/        # Business logic, called by routers
+  utils/           # Pure helper functions with no framework dependencies
+```
+
+**Frontend (`frontend/src/`)**
+```
+src/
+  main.tsx
+  App.tsx
+  api/             # All fetch/axios calls, one file per backend resource
+  components/      # Reusable UI components, no page-level logic
+  pages/           # Route-level components, composed from components/
+  hooks/           # Custom React hooks
+  store/           # Global state (Zustand slices or Context)
+  utils/           # Pure helper functions
+  types/           # Shared TypeScript types and interfaces
+  styles/          # Global CSS; component styles co-located with components
+```
+
+**Docs and Decisions**
+```
+docs/
+  adr/             # Architecture Decision Records
+  architecture/    # System diagrams and overviews
+  getting-started/ # Setup and onboarding
+  api/             # API reference
+  scouting/        # Field-side user guides
+```
+
+If a file doesn't fit cleanly into one of these buckets, that is a signal the structure needs an ADR before the file gets created.
+
 ### What Claude Should Do Here
 - Prioritize correctness and reliability over elegance.
 - Push back on scope creep that doesn't serve competition-day use cases.
