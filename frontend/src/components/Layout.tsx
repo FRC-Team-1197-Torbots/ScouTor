@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
+import EventSelector from "./EventSelector";
 import "./Layout.css";
 
 const NAV_LINKS = [
@@ -30,6 +31,10 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+
+        <div className="layout-event">
+          <EventSelector />
+        </div>
       </header>
 
       <main className="layout-main">

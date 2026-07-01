@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { EventProvider } from "./store/EventContext";
 import Layout from "./components/Layout";
 import Home from "./pages/Home";
 import MatchScouting from "./pages/MatchScouting";
@@ -10,18 +11,20 @@ import DataAnalysis from "./pages/DataAnalysis";
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Layout />}>
-          <Route index element={<Home />} />
-          <Route path="match-scouting" element={<MatchScouting />} />
-          <Route path="pit-scouting" element={<PitScouting />} />
-          <Route path="match-strategy" element={<MatchStrategy />} />
-          <Route path="alliance-sim" element={<AllianceSelectionSim />} />
-          <Route path="alliance-aid" element={<AllianceSelectionAid />} />
-          <Route path="data" element={<DataAnalysis />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <EventProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Layout />}>
+            <Route index element={<Home />} />
+            <Route path="match-scouting" element={<MatchScouting />} />
+            <Route path="pit-scouting" element={<PitScouting />} />
+            <Route path="match-strategy" element={<MatchStrategy />} />
+            <Route path="alliance-sim" element={<AllianceSelectionSim />} />
+            <Route path="alliance-aid" element={<AllianceSelectionAid />} />
+            <Route path="data" element={<DataAnalysis />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </EventProvider>
   );
 }

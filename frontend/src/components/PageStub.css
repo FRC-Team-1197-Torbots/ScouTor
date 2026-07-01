@@ -29,6 +29,17 @@
   line-height: 1.6;
 }
 
+.stub-event {
+  font-size: 0.85rem;
+  color: var(--sage);
+  font-weight: 500;
+}
+
+.stub-no-event {
+  font-size: 0.85rem;
+  color: var(--amber);
+}
+
 .stub-badge {
   display: inline-block;
   margin-top: 0.5rem;

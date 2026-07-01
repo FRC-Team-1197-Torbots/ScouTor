@@ -1,0 +1,29 @@
+.event-selector {
+  height: 2rem;
+  padding: 0 0.6rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s;
+  max-width: 220px;
+}
+
+.event-selector:focus,
+.event-selector:hover {
+  border-color: var(--red);
+}
+
+.event-selector option {
+  background: var(--surface2);
+  color: var(--text);
+}
+
+.event-selector-empty {
+  font-size: 0.8rem;
+  color: var(--dim);
+  font-style: italic;
+}
