@@ -1,0 +1,78 @@
+import pytest
+from unittest.mock import AsyncMock, MagicMock, patch
+from app.services.tba import get_events_by_year, get_event, _CACHE
+from app.schemas.tba import TBAEvent
+
+MOCK_EVENT = {
+    "key": "2025miket",
+    "name": "FIM District Kettering University Event #1",
+    "year": 2025,
+    "start_date": "2025-03-05",
+    "end_date": "2025-03-08",
+    "city": "Flint",
+    "state_prov": "Michigan",
+    "country": "USA",
+    "event_type": 1,
+}
+
+
+@pytest.fixture(autouse=True)
+def clear_tba_cache():
+    _CACHE.clear()
+    yield
+    _CACHE.clear()
+
+
+async def test_get_events_by_year_returns_list():
+    mock_response = MagicMock()
+    mock_response.json.return_value = [MOCK_EVENT]
+
+    with patch("app.services.tba.httpx.AsyncClient") as mock_client:
+        mock_client.return_value.__aenter__.return_value.get = AsyncMock(
+            return_value=mock_response
+        )
+        events = await get_events_by_year(2025)
+
+    assert len(events) == 1
+    assert isinstance(events[0], TBAEvent)
+    assert events[0].key == "2025miket"
+    assert events[0].year == 2025
+
+
+async def test_get_events_by_year_uses_cache():
+    mock_response = MagicMock()
+    mock_response.json.return_value = [MOCK_EVENT]
+
+    with patch("app.services.tba.httpx.AsyncClient") as mock_client:
+        get_mock = AsyncMock(return_value=mock_response)
+        mock_client.return_value.__aenter__.return_value.get = get_mock
+
+        await get_events_by_year(2025)
+        await get_events_by_year(2025)
+
+    assert get_mock.call_count == 1
+
+
+async def test_get_event_returns_single_event():
+    mock_response = MagicMock()
+    mock_response.json.return_value = MOCK_EVENT
+
+    with patch("app.services.tba.httpx.AsyncClient") as mock_client:
+        mock_client.return_value.__aenter__.return_value.get = AsyncMock(
+            return_value=mock_response
+        )
+        event = await get_event("2025miket")
+
+    assert isinstance(event, TBAEvent)
+    assert event.key == "2025miket"
+
+
+def test_tba_event_location_property():
+    event = TBAEvent(**MOCK_EVENT)
+    assert event.location == "Flint, Michigan, USA"
+
+
+def test_tba_event_location_partial():
+    partial = {**MOCK_EVENT, "city": None, "state_prov": None}
+    event = TBAEvent(**partial)
+    assert event.location == "USA"

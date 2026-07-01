@@ -22,8 +22,12 @@
   color: var(--text);
 }
 
-.event-selector-empty {
+.event-selector-status {
   font-size: 0.8rem;
   color: var(--dim);
   font-style: italic;
+}
+
+.event-selector-error {
+  color: var(--danger);
 }

@@ -1,0 +1,37 @@
+import time
+import httpx
+from app.config import settings
+from app.schemas.tba import TBAEvent
+
+_BASE_URL = "https://www.thebluealliance.com/api/v3"
+_CACHE: dict[str, tuple[float, object]] = {}
+_EVENT_LIST_TTL = 300   # 5 minutes
+_LIVE_DATA_TTL  = 60    # 1 minute for match-level data
+
+
+def _headers() -> dict[str, str]:
+    return {"X-TBA-Auth-Key": settings.tba_api_key}
+
+
+async def _get(path: str, ttl: int) -> object:
+    now = time.monotonic()
+    if path in _CACHE and now - _CACHE[path][0] < ttl:
+        return _CACHE[path][1]
+
+    async with httpx.AsyncClient(timeout=10) as client:
+        response = await client.get(f"{_BASE_URL}{path}", headers=_headers())
+        response.raise_for_status()
+        data = response.json()
+
+    _CACHE[path] = (now, data)
+    return data
+
+
+async def get_events_by_year(year: int) -> list[TBAEvent]:
+    raw = await _get(f"/events/{year}/simple", _EVENT_LIST_TTL)
+    return [TBAEvent(**ev) for ev in raw]
+
+
+async def get_event(event_key: str) -> TBAEvent:
+    raw = await _get(f"/event/{event_key}/simple", _EVENT_LIST_TTL)
+    return TBAEvent(**raw)

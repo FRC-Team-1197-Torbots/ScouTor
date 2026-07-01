@@ -1,12 +1,17 @@
+import { useEffect } from "react";
 import { useEvent } from "../store/EventContext";
 import "./EventSelector.css";
 
 export default function EventSelector() {
-  const { selectedEvent, setSelectedEvent, events } = useEvent();
+  const { selectedEvent, setSelectedEvent, events, loading, error, loadEvents } = useEvent();
 
-  if (events.length === 0) {
-    return <span className="event-selector-empty">No events loaded</span>;
-  }
+  useEffect(() => {
+    loadEvents(new Date().getFullYear());
+  }, [loadEvents]);
+
+  if (loading) return <span className="event-selector-status">Loading events...</span>;
+  if (error)   return <span className="event-selector-status event-selector-error">{error}</span>;
+  if (events.length === 0) return <span className="event-selector-status">No events found</span>;
 
   return (
     <select
