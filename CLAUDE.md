@@ -4,6 +4,21 @@
 
 ScouTor is an FRC (FIRST Robotics Competition) scouting system. It exists to help teams collect, analyze, and act on match data during competitions. Every design decision should serve the scout in the stands and the strategist in the pit.
 
+## Core Capabilities
+
+These are the six pillars of ScouTor. Every feature either belongs to one of these or it doesn't belong at all.
+
+| Capability | Who uses it | Description |
+|---|---|---|
+| **Match Scouting** | Scouts (field-side) | Per-robot data collection during a match — auto, teleop, endgame. Offline-first PWA. |
+| **Pit Scouting** | Pit scouts | Robot capability data collected in the pit before or between matches — drivetrain, game piece handling, auto options. |
+| **Match Strategy** | Strategist | Pre-match plan builder: role assignments, auto paths, priorities per alliance partner. Shareable read-only output for drive team. |
+| **Alliance Selection Simulation** | Strategist | Simulate draft scenarios — pick and ban sequences, projected alliance compositions, outcome modeling. |
+| **Alliance Selection Aid** | Strategist | Live tool during the actual selection: ranked pick list, quick team lookup, notes, updated in real time. |
+| **Data Analysis / Reporting / Viewing** | Strategist, Analyst | Aggregated stats, team comparisons, trend views, cross-season history, TBA/Statbotics overlays, exportable reports. |
+
+Features that do not serve one of these six are out of scope until all six are solid.
+
 ## Core Principles
 
 ### Data Integrity Over Convenience
