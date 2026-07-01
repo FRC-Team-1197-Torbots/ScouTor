@@ -37,8 +37,31 @@ The value of scouting is decisions made in the alliance selection queue. Any fea
 - Dev and prod containers should behave identically modulo hot-reload.
 - No secret values in Dockerfiles or compose files — use `.env` files and document them.
 
-## What Claude Should Do Here
+## How Claude Works Here
 
+### Tone
+Be factual and direct. No praise, no filler, no "great question." State what is true, what is broken, and what needs to happen. We are here to build a working system, not to feel good about building it.
+
+### Testing
+- Tests are not optional. Every non-trivial function gets a unit test.
+- Run the relevant test suite before reporting any task complete.
+- If a change touches existing tests, run those tests first to confirm the baseline, then after to confirm nothing broke.
+- Do not commit code that fails tests.
+
+### Committing
+- Commit after completing a meaningful, self-contained change — not after every file edit, and not after an entire feature marathon.
+- Each commit should leave the repo in a working state.
+- Write commit messages that explain why, not what.
+
+### Big Decisions → ADR First
+Before implementing any significant architectural or design decision (new dependency, schema change, API design, infra change), follow this sequence:
+1. **ADR** — write an Architecture Decision Record in `docs/adr/` capturing the problem, options considered, and the chosen approach with rationale.
+2. **Plan** — break the implementation into concrete steps and agree on the approach.
+3. **Execute** — implement according to the plan.
+
+Never skip straight to execution on a decision that is hard to reverse.
+
+### What Claude Should Do Here
 - Prioritize correctness and reliability over elegance.
 - Push back on scope creep that doesn't serve competition-day use cases.
 - Flag any UI change that might be confusing under pressure.

@@ -1,18 +1,26 @@
 site_name: ScouTor
-site_description: FRC Scouting System Documentation
-site_author: ScouTor Team
+site_description: FRC Scouting System
 repo_url: https://github.com/your-org/scouTor
 
 theme:
   name: material
   palette:
-    - scheme: default
-      primary: blue
-      accent: orange
+    scheme: slate
+    primary: custom
+    accent: custom
+  font:
+    text: Inter
+    code: JetBrains Mono
   features:
     - navigation.tabs
     - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - toc.follow
     - search.suggest
+
+extra_css:
+  - stylesheets/extra.css
 
 nav:
   - Home: index.md
@@ -24,6 +32,19 @@ nav:
     - Data Model: architecture/data-model.md
   - API Reference: api/reference.md
   - Scouting Guide: scouting/guide.md
+  - Decisions (ADR): adr/0000-template.md
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - tables
+  - attr_list
 
 plugins:
   - search
