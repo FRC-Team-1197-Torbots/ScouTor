@@ -1,8 +1,27 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Layout from "./components/Layout";
+import Home from "./pages/Home";
+import MatchScouting from "./pages/MatchScouting";
+import PitScouting from "./pages/PitScouting";
+import MatchStrategy from "./pages/MatchStrategy";
+import AllianceSelectionSim from "./pages/AllianceSelectionSim";
+import AllianceSelectionAid from "./pages/AllianceSelectionAid";
+import DataAnalysis from "./pages/DataAnalysis";
+
 export default function App() {
   return (
-    <main style={{ fontFamily: "sans-serif", padding: "2rem" }}>
-      <h1>ScouTor</h1>
-      <p>FRC Scouting System — environment ready.</p>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="match-scouting" element={<MatchScouting />} />
+          <Route path="pit-scouting" element={<PitScouting />} />
+          <Route path="match-strategy" element={<MatchStrategy />} />
+          <Route path="alliance-sim" element={<AllianceSelectionSim />} />
+          <Route path="alliance-aid" element={<AllianceSelectionAid />} />
+          <Route path="data" element={<DataAnalysis />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
