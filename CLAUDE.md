@@ -28,6 +28,33 @@ The field-side UI must be operable by a teenager under time pressure in a loud a
 ### Speed of Insight
 The value of scouting is decisions made in the alliance selection queue. Any feature that doesn't eventually help a drive team make a better pick, ban, or strategy call is low priority. Build the data pipeline before the dashboard polish.
 
+### Historical Data and Year-Over-Year Continuity
+ScouTor is not a disposable tool that resets every season. It is a growing institutional asset.
+
+- All scouting data is retained across seasons. Past events and matches must remain queryable.
+- The data model must distinguish season-invariant fields (team number, match number, alliance, scout name, timestamp) from season-specific fields (game piece counts, endgame states, auto routes). Season-specific fields are stored in a flexible structure — not hardcoded columns that break every January.
+- Features that survive game changes are evergreen and must be built to last: team history, head-to-head records, scout reliability tracking, alliance selection tooling, export, and cross-season comparisons.
+- When adding a game-specific feature, explicitly label it as seasonal. When adding a cross-season feature, build it to be game-agnostic.
+
+### External Data Integration
+First-party scouting data is valuable but incomplete. It must be enriched and validated against authoritative external sources.
+
+**The Blue Alliance (TBA)** — `thebluealliance.com/apiv3`
+- Source of truth for official match results, team metadata, event schedules, and rankings.
+- Pull event schedules and team lists from TBA at event start to seed the database — don't make scouts enter team numbers manually.
+- After each match, reconcile scouted scores against TBA official scores to flag scout error or missed matches.
+- TBA data is cached locally. Do not make live TBA calls on the critical path of the scouting form.
+
+**Statbotics** — `api.statbotics.io`
+- Source of EPA (Expected Points Added) and OPR-family statistics computed across all teams globally.
+- Use Statbotics EPA as a baseline comparison: our scouted data should correlate with it for well-scouted teams, and diverge meaningfully only when we have observed something Statbotics can't see (robot-specific strengths, defensive tendencies, consistency variance).
+- Display Statbotics EPA alongside our own computed metrics in the analyst dashboard. Flag large divergences as data quality signals.
+
+**Integration principles:**
+- External data supplements; it never replaces. If TBA or Statbotics is unavailable, the system still works with local scouting data only.
+- All external API responses are cached in the local database with a timestamp. Staleness is surfaced to the user, not silently accepted.
+- External integrations live in dedicated service modules (`app/services/tba.py`, `app/services/statbotics.py`) — not scattered across routers.
+
 ### FRC Domain Awareness
 - Matches are short (2:30). Scouting UI must mirror match flow (auto → teleop → endgame).
 - Events run 2–3 days. The system must handle ~100 teams × ~12 matches without degrading.
