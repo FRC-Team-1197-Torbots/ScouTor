@@ -50,10 +50,17 @@ First-party scouting data is valuable but incomplete. It must be enriched and va
 - Use Statbotics EPA as a baseline comparison: our scouted data should correlate with it for well-scouted teams, and diverge meaningfully only when we have observed something Statbotics can't see (robot-specific strengths, defensive tendencies, consistency variance).
 - Display Statbotics EPA alongside our own computed metrics in the analyst dashboard. Flag large divergences as data quality signals.
 
+**Nexus** — `frc.nexus`
+- Source of real-time pit assignments (team → pit location on the field map) and match queue/timing data.
+- Pull pit locations at event start so scouts and pit crews know exactly where to find a team without walking the floor.
+- Monitor match queue to surface upcoming match timing in the UI — scouts need to know when to be in position, strategists need to know how much prep time remains before a match.
+- Nexus data is best-effort: if it's unavailable, fall back to TBA schedule. Never block core scouting functionality on a Nexus outage.
+- Nexus integration lives in `app/services/nexus.py`.
+
 **Integration principles:**
-- External data supplements; it never replaces. If TBA or Statbotics is unavailable, the system still works with local scouting data only.
+- External data supplements; it never replaces. If any external source is unavailable, the system still works with local scouting data only.
 - All external API responses are cached in the local database with a timestamp. Staleness is surfaced to the user, not silently accepted.
-- External integrations live in dedicated service modules (`app/services/tba.py`, `app/services/statbotics.py`) — not scattered across routers.
+- External integrations live in dedicated service modules (`app/services/tba.py`, `app/services/statbotics.py`, `app/services/nexus.py`) — not scattered across routers.
 
 ### FRC Domain Awareness
 - Matches are short (2:30). Scouting UI must mirror match flow (auto → teleop → endgame).
@@ -177,6 +184,26 @@ Performance is a feature. Slow responses during alliance selection or a lagging 
 - No blocking computations on the main thread. Heavy sorting or filtering of match data goes in a `useMemo` or a Web Worker.
 - Minimize re-renders. Profile with React DevTools before assuming a component is slow.
 - Virtualize long lists (teams, matches). Never render 100+ rows into the DOM unconditionally.
+
+### Strategist Workflow
+ScouTor serves two distinct users whose needs must not be conflated:
+
+**Scout** — collects raw observations during a match. Needs a fast, simple, error-resistant form. No analysis, no planning — just data capture.
+
+**Strategist** — consumes aggregated data to build match plans. Needs analysis tools, team comparison views, and a dedicated space to author and distribute match strategy.
+
+The strategist side of the app includes:
+- **Match plan builder** — for each upcoming match, the strategist can assign defensive roles, auto paths, endgame sequences, and priority targets per alliance partner. Plans are stored and retrievable during the match.
+- **Alliance preview** — side-by-side breakdown of our alliance vs. the opposing alliance using scouted data + TBA + Statbotics EPA.
+- **Team deep-dive** — per-team view showing consistency, strengths, weaknesses, and historical performance across current and past seasons.
+- **Pick list tool** — ranked and annotated list of teams for alliance selection, editable by the strategist in real time.
+- **Match debrief** — post-match notes tied to a specific match, distinct from raw scout data.
+
+Design rules for the strategist view:
+- It is a read-heavy, write-light interface. Optimize for fast data retrieval and clear comparison.
+- Plans authored by the strategist must be readable by scouts and drive team members without an account — shareable read-only views or printable exports.
+- The strategist view assumes a stable network connection (pit-side). It does not need offline-first treatment.
+- Never mix the scout data-entry UI with the strategist analysis UI. They are separate pages with separate navigation paths.
 
 ### What Claude Should Do Here
 - Prioritize correctness and reliability over elegance.
