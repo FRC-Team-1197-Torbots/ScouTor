@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -n --rawfile md /home/ryo/repository/scouTor/CLAUDE.md '{\"hookSpecificOutput\":{\"hookEventName\":\"UserPromptSubmit\",\"additionalContext\":$md}}'",
+            "statusMessage": "Loading CLAUDE.md..."
+          }
+        ]
+      }
+    ]
+  }
+}

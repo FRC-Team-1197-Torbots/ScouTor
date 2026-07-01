@@ -1,0 +1,41 @@
+:root {
+  /* Backgrounds */
+  --bg:       #141312;
+  --surface:  #1F1D1B;
+  --surface2: #2A2724;
+  --border:   #383330;
+
+  /* Text */
+  --text:  #EDE8E3;
+  --muted: #9C948C;
+  --dim:   #5C5550;
+
+  /* Brand / action */
+  --red:        #B03A3A;
+  --red-dark:   #743030;
+  --red-deep:   #2A1818;
+  --accent:     #B03A3A;
+  --accent-glow: rgba(176, 58, 58, 0.35);
+
+  /* Status / data */
+  --sage:    #6A9B7E;
+  --amber:   #D4921E;
+  --rose:    #C4606A;
+  --slate:   #6E8FAA;
+  --success: #6A9B7E;
+  --warn:    #D4921E;
+  --danger:  #C4606A;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}

@@ -32,3 +32,6 @@ Thumbs.db
 
 # Docker
 .docker/
+
+# Claude Code — local overrides only; settings.json is committed
+.claude/settings.local.json
