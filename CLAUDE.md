@@ -9,6 +9,19 @@ ScouTor is an FRC (FIRST Robotics Competition) scouting system. It exists to hel
 ### Data Integrity Over Convenience
 Scouting data is perishable and hard to re-collect. Prefer designs that make it impossible to lose data over designs that are clever or ergonomic. Offline-first beats online-convenient. Explicit saves beat auto-save-that-might-fail.
 
+### Two Different Network Realities
+There are two classes of user in this system and they do not share the same environment:
+
+**Scouts (field-side)** — phones and tablets in the stands. Network is unreliable or absent. The scouting form must work with zero connectivity. Data is written to local storage first; synced to the backend opportunistically when a connection exists. A scout should never lose a match's data because WiFi dropped.
+
+**Analysts (pit-side)** — laptop connected to the local hotspot running the server. Network is stable within the local setup. The analyst dashboard can assume a live backend connection and does not need offline-first treatment.
+
+Design implications:
+- The scouting form is a PWA with a service worker. Form submissions queue locally and flush when online.
+- Never assume the scouting form can reach the API in real time.
+- The backend does not need to handle offline sync complexity — that burden belongs to the client queue.
+- Sync conflicts (same match submitted twice) must be detectable and resolvable, not silently overwritten.
+
 ### Scouts Are Not Engineers
 The field-side UI must be operable by a teenager under time pressure in a loud arena. Controls must be large, forgiving, and impossible to misread. Never sacrifice scout UX for developer convenience.
 
