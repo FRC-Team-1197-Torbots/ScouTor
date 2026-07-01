@@ -117,6 +117,27 @@ docs/
 
 If a file doesn't fit cleanly into one of these buckets, that is a signal the structure needs an ADR before the file gets created.
 
+### Performance
+Performance is a feature. Slow responses during alliance selection or a lagging scouting form are not acceptable.
+
+**General**
+- Measure before optimizing. Don't guess where the bottleneck is — profile it.
+- Fix algorithmic complexity first. A fast implementation of a bad algorithm is still slow.
+- Lazy-load and paginate anything that grows with match count. Never pull unbounded rows.
+
+**Python / Backend**
+- Pure Python loops over numerical data are the last resort, not the first.
+- Reach for NumPy vectorized operations before writing an explicit loop. If NumPy isn't enough, reach for Numba `@jit` or `@njit` before rewriting in C.
+- Use Numba JIT (`@njit`, `@vectorize`, `@guvectorize`) for hot numerical paths — statistical aggregations, OPR/EPA calculations, ranking algorithms.
+- Pandas for tabular scouting data manipulation; avoid `iterrows` — use vectorized methods or `apply` with care.
+- SQLAlchemy queries must be explicit about what they load. No `SELECT *` in production paths, no N+1 queries.
+- Cache expensive aggregations (OPR, team rankings) and invalidate on new match data, rather than recomputing on every request.
+
+**Frontend**
+- No blocking computations on the main thread. Heavy sorting or filtering of match data goes in a `useMemo` or a Web Worker.
+- Minimize re-renders. Profile with React DevTools before assuming a component is slow.
+- Virtualize long lists (teams, matches). Never render 100+ rows into the DOM unconditionally.
+
 ### What Claude Should Do Here
 - Prioritize correctness and reliability over elegance.
 - Push back on scope creep that doesn't serve competition-day use cases.
