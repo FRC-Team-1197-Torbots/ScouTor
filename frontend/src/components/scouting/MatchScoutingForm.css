@@ -1,0 +1,168 @@
+.msf {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.msf-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.msf-tab {
+  flex: 1;
+  padding: 0.75rem 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+  margin-bottom: -1px;
+}
+
+.msf-tab.active {
+  color: var(--text);
+  border-bottom-color: var(--red);
+}
+
+.msf-tab.done {
+  color: var(--sage);
+}
+
+.msf-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.msf-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.msf-notes-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.msf-notes-input {
+  padding: 0.75rem 1rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.95rem;
+  resize: none;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.15s;
+}
+
+.msf-notes-input:focus {
+  border-color: var(--red);
+}
+
+.msf-footer {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.msf-btn {
+  height: 3.5rem;
+  padding: 0 1.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: 6px;
+  cursor: pointer;
+  border: none;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.msf-btn--primary {
+  flex: 1;
+  background: var(--red);
+  color: #fff;
+}
+
+.msf-btn--primary:hover {
+  background: var(--red-dark);
+}
+
+.msf-btn--ghost {
+  background: var(--surface2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.msf-btn--ghost:hover {
+  color: var(--text);
+}
+
+.msf-btn--submit {
+  flex: 1;
+  background: var(--sage);
+  color: #fff;
+}
+
+.msf-btn--submit:hover:not(:disabled) {
+  background: #578068;
+}
+
+.msf-btn--submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* submitted state */
+.msf-submitted {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.msf-submitted-icon {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: var(--sage);
+  color: #fff;
+  font-size: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.msf-submitted-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.msf-submitted-sub {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 0;
+}

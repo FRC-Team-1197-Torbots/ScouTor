@@ -1,0 +1,14 @@
+.match-scouting-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.match-scouting-banner {
+  padding: 0.6rem 1rem;
+  background: var(--red-deep);
+  border-bottom: 1px solid var(--red-dark);
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}

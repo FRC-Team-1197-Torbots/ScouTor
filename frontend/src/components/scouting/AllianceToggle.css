@@ -1,0 +1,47 @@
+.alliance-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.alliance-toggle-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.alliance-toggle-buttons {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  width: fit-content;
+}
+
+.alliance-btn {
+  width: 6rem;
+  height: 3.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  background: var(--surface2);
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.alliance-btn--red.active {
+  background: #8B1A1A;
+  color: #FFD0D0;
+}
+
+.alliance-btn--blue.active {
+  background: #1A3A8B;
+  color: #D0DFFF;
+}
+
+.alliance-btn--red:not(.active):hover { background: #2A1010; }
+.alliance-btn--blue:not(.active):hover { background: #101828; }

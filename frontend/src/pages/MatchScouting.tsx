@@ -1,11 +1,18 @@
-import PageStub from "../components/PageStub";
+import { useEvent } from "../store/EventContext";
+import MatchScoutingForm from "../components/scouting/MatchScoutingForm";
+import "./MatchScouting.css";
 
 export default function MatchScouting() {
+  const { selectedEvent } = useEvent();
+
   return (
-    <PageStub
-      role="Scouts"
-      title="Match Scouting"
-      description="Per-robot data collection during a match — auto, teleop, endgame. Offline-first PWA. Data queues locally and syncs when connected."
-    />
+    <div className="match-scouting-page">
+      {!selectedEvent && (
+        <div className="match-scouting-banner">
+          No event selected — select an event in the header to associate data.
+        </div>
+      )}
+      <MatchScoutingForm />
+    </div>
   );
 }

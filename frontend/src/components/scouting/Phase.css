@@ -1,0 +1,67 @@
+.phase {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.phase-duration {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface2);
+  border-left: 3px solid var(--red);
+  border-radius: 0 4px 4px 0;
+}
+
+.phase-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.phase-section--row {
+  flex-direction: row;
+  gap: 1rem;
+}
+
+.phase-section--row .toggle-btn {
+  flex: 1;
+}
+
+.phase-hint {
+  font-size: 0.8rem;
+  color: var(--dim);
+  margin: 0;
+}
+
+.toggle-btn {
+  height: 3.5rem;
+  padding: 0 1.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  width: 100%;
+}
+
+.toggle-btn.active {
+  background: var(--red-deep);
+  border-color: var(--red);
+  color: var(--text);
+}
+
+.toggle-btn--danger.active {
+  background: #1a0e0e;
+  border-color: #8b2020;
+  color: #ff9999;
+}
+
+.toggle-btn:hover:not(.active) {
+  border-color: var(--dim);
+  color: var(--text);
+}
