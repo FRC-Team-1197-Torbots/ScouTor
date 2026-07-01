@@ -1,0 +1,47 @@
+# ScouTor — Philosophical Guidance for Claude
+
+## What This Project Is
+
+ScouTor is an FRC (FIRST Robotics Competition) scouting system. It exists to help teams collect, analyze, and act on match data during competitions. Every design decision should serve the scout in the stands and the strategist in the pit.
+
+## Core Principles
+
+### Data Integrity Over Convenience
+Scouting data is perishable and hard to re-collect. Prefer designs that make it impossible to lose data over designs that are clever or ergonomic. Offline-first beats online-convenient. Explicit saves beat auto-save-that-might-fail.
+
+### Scouts Are Not Engineers
+The field-side UI must be operable by a teenager under time pressure in a loud arena. Controls must be large, forgiving, and impossible to misread. Never sacrifice scout UX for developer convenience.
+
+### Speed of Insight
+The value of scouting is decisions made in the alliance selection queue. Any feature that doesn't eventually help a drive team make a better pick, ban, or strategy call is low priority. Build the data pipeline before the dashboard polish.
+
+### FRC Domain Awareness
+- Matches are short (2:30). Scouting UI must mirror match flow (auto → teleop → endgame).
+- Events run 2–3 days. The system must handle ~100 teams × ~12 matches without degrading.
+- Alliance selection is chaotic and time-boxed. Export and offline views matter enormously.
+- Game rules change every season. The data model must accommodate annual game-specific fields without full rewrites.
+
+## Architecture Guardrails
+
+### Backend (FastAPI)
+- Keep endpoints thin — business logic belongs in service modules, not route handlers.
+- SQLite is fine for event-local deployments; don't over-engineer for multi-event cloud scale until it's actually needed.
+- Pydantic models are the contract between frontend and backend — keep them explicit and versioned.
+
+### Frontend (React + Vite)
+- Component state stays local unless it genuinely needs to be global.
+- Zustand or Context for shared state — no Redux unless complexity demands it.
+- Mobile-first layout. Scouts use phones and tablets, not laptops.
+
+### Docker
+- Dev and prod containers should behave identically modulo hot-reload.
+- No secret values in Dockerfiles or compose files — use `.env` files and document them.
+
+## What Claude Should Do Here
+
+- Prioritize correctness and reliability over elegance.
+- Push back on scope creep that doesn't serve competition-day use cases.
+- Flag any UI change that might be confusing under pressure.
+- Ask about the season's game manual when implementing game-specific scoring logic — don't invent rules.
+- Keep the data model flexible for annual game changes.
+- Default to simple, boring solutions. FRC competitions are not the place to debug clever abstractions.

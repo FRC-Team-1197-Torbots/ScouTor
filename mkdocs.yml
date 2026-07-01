@@ -1,0 +1,29 @@
+site_name: ScouTor
+site_description: FRC Scouting System Documentation
+site_author: ScouTor Team
+repo_url: https://github.com/your-org/scouTor
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: blue
+      accent: orange
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - search.suggest
+
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Quickstart: getting-started/quickstart.md
+    - Configuration: getting-started/configuration.md
+  - Architecture:
+    - Overview: architecture/overview.md
+    - Data Model: architecture/data-model.md
+  - API Reference: api/reference.md
+  - Scouting Guide: scouting/guide.md
+
+plugins:
+  - search
