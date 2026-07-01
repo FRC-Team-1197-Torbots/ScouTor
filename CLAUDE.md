@@ -205,6 +205,23 @@ Design rules for the strategist view:
 - The strategist view assumes a stable network connection (pit-side). It does not need offline-first treatment.
 - Never mix the scout data-entry UI with the strategist analysis UI. They are separate pages with separate navigation paths.
 
+### Future: Computer Vision Scouting Pipeline
+This is not immediate work, but it must shape current architecture decisions. Do not build things today that will wall it off tomorrow.
+
+**The vision:** A CV pipeline runs on a dedicated high-compute host (GPU workstation or server), watches FRC match VODs posted to YouTube or Twitch, and extracts quantitative scouting data automatically — game piece cycles, scoring events, auto paths, endgame results. This data feeds into the same scouting database as human scouts.
+
+**What this means for current architecture:**
+- Scouting records must have a `source` field from day one: `human`, `cv_pipeline`, or `tba_official`. Never assume all data is human-entered.
+- The data ingestion layer (the API endpoint that accepts scouting records) must be decoupled from the scout form. The CV pipeline will POST to the same API that the form does — not a separate system.
+- Confidence scores belong on scouting records. A human observation has implicit confidence; a CV prediction has a measured one. Design the schema to carry this.
+- The CV pipeline is an async, offline process. It does not run during a live event — it processes archived video after the fact. Do not conflate real-time scouting with post-hoc CV analysis in the data model.
+- CV results enrich and validate human scouting; they do not replace it. When CV and human data conflict, surface the conflict — don't silently overwrite.
+
+**Compute context:**
+- The CV host is a separate machine from the event-local scouting server. It connects to the backend remotely to submit results.
+- Model inference (object detection, pose estimation, action recognition) runs entirely on the CV host. The backend is not involved in inference.
+- Video retrieval from YouTube/Twitch, frame extraction, and result posting to the API are the CV pipeline's responsibilities. Keep the backend API generic — it receives structured scouting records, not video or frames.
+
 ### What Claude Should Do Here
 - Prioritize correctness and reliability over elegance.
 - Push back on scope creep that doesn't serve competition-day use cases.
