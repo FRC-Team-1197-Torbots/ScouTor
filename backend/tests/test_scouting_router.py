@@ -85,3 +85,43 @@ async def test_submit_match_record_all_climb_results(client: AsyncClient):
         record = {**VALID_RECORD, "endgame": {"climb_result": result}}
         response = await client.post("/api/scouting/match", json=record)
         assert response.status_code == 201, f"Expected 201 for climb_result={result}"
+
+
+async def test_submit_record_with_timeline(client: AsyncClient):
+    record = {
+        **VALID_RECORD,
+        "timeline": [
+            {"type": "mobility", "timestamp": 2.1, "phase": "auto", "value": "on"},
+            {"type": "fuel", "timestamp": 8.5, "phase": "auto", "value": 1},
+            {"type": "fuel", "timestamp": 45.2, "phase": "teleop", "value": 1},
+            {"type": "defense", "timestamp": 60.0, "phase": "teleop", "value": "on"},
+            {"type": "climb", "timestamp": 122.4, "phase": "endgame", "value": "level3"},
+        ],
+        "match_started_at": "2026-03-15T10:15:00Z",
+    }
+    response = await client.post("/api/scouting/match", json=record)
+    assert response.status_code == 201
+
+
+async def test_submit_record_without_timeline_still_valid(client: AsyncClient):
+    # timeline and match_started_at are optional — existing records without them must still pass
+    response = await client.post("/api/scouting/match", json=VALID_RECORD)
+    assert response.status_code == 201
+
+
+async def test_submit_record_invalid_timeline_phase(client: AsyncClient):
+    bad = {
+        **VALID_RECORD,
+        "timeline": [{"type": "fuel", "timestamp": 5.0, "phase": "pregame", "value": 1}],
+    }
+    response = await client.post("/api/scouting/match", json=bad)
+    assert response.status_code == 422
+
+
+async def test_submit_record_negative_timeline_timestamp(client: AsyncClient):
+    bad = {
+        **VALID_RECORD,
+        "timeline": [{"type": "fuel", "timestamp": -1.0, "phase": "auto", "value": 1}],
+    }
+    response = await client.post("/api/scouting/match", json=bad)
+    assert response.status_code == 422

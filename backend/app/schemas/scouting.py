@@ -1,5 +1,12 @@
-from typing import Literal
+from typing import Any, Literal
 from pydantic import BaseModel, Field
+
+
+class ScoringEvent(BaseModel):
+    type: str
+    timestamp: float = Field(ge=0, description="Seconds from match start")
+    phase: Literal["auto", "teleop", "endgame"]
+    value: Any = None  # int delta for counters, str for toggles/climb result
 
 
 class Auto2026(BaseModel):
@@ -36,6 +43,8 @@ class MatchScoutingRecord(BaseModel):
     teleop: Teleop2026
     endgame: Endgame2026
     notes: str = ""
+    timeline: list[ScoringEvent] = []
+    match_started_at: str | None = None
 
 
 class MatchScoutingResponse(BaseModel):

@@ -9,12 +9,15 @@ const CLIMB_OPTIONS: { value: ClimbResult; label: string; pts: string }[] = [
   { value: "failed", label: "Attempted / Failed", pts: "0 pts" },
 ];
 
+type EventLogger = (type: string, value?: number | string) => void;
+
 interface PhaseEndgameProps {
   data: Endgame2026;
   onChange: (data: Endgame2026) => void;
+  onLog?: EventLogger;
 }
 
-export default function PhaseEndgame({ data, onChange }: PhaseEndgameProps) {
+export default function PhaseEndgame({ data, onChange, onLog }: PhaseEndgameProps) {
   return (
     <div className="phase">
       <p className="phase-duration">Last ~30 sec — robots attempt tower climb</p>
@@ -26,7 +29,10 @@ export default function PhaseEndgame({ data, onChange }: PhaseEndgameProps) {
               key={value}
               type="button"
               className={`climb-btn ${data.climbResult === value ? "active" : ""}`}
-              onClick={() => onChange({ climbResult: value })}
+              onClick={() => {
+                onChange({ climbResult: value });
+                onLog?.("climb", value);
+              }}
             >
               <span className="climb-label">{label}</span>
               <span className="climb-pts">{pts}</span>

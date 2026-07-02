@@ -34,6 +34,13 @@ function toSnakeCase(record: MatchScoutingRecord): object {
       climb_result: record.endgame.climbResult,
     },
     notes: record.notes,
+    timeline: record.timeline.map((ev) => ({
+      type: ev.type,
+      timestamp: ev.timestamp,
+      phase: ev.phase,
+      value: ev.value ?? null,
+    })),
+    match_started_at: record.matchStartedAt,
   };
 }
 

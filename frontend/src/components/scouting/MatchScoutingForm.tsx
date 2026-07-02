@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type {
   Alliance,
   AlliancePosition,
@@ -6,21 +6,27 @@ import type {
   Teleop2026,
   Endgame2026,
   MatchScoutingRecord,
+  MatchTimerPhase,
+  ScoringEvent,
 } from "../../types/scouting";
 import { enqueue, markSynced } from "../../utils/scoutingQueue";
 import { submitMatchRecord } from "../../api/scouting";
 import { useEvent } from "../../store/EventContext";
 import { useMatchVod } from "../../hooks/useMatchVod";
+import { useMatchTimer } from "../../hooks/useMatchTimer";
+import type { TimerPhase } from "../../hooks/useMatchTimer";
+import type { VodControls } from "./MatchVodPlayer";
 import PreMatch from "./PreMatch";
 import PhaseAuto from "./PhaseAuto";
 import PhaseTeleop from "./PhaseTeleop";
 import PhaseEndgame from "./PhaseEndgame";
+import MatchTimer from "./MatchTimer";
 import MatchVodPlayer from "./MatchVodPlayer";
 import "./MatchScoutingForm.css";
 
-type Phase = "pre" | "auto" | "teleop" | "endgame";
+type FormPhase = "pre" | MatchTimerPhase;
 
-const PHASES: { id: Phase; label: string }[] = [
+const FORM_PHASES: { id: FormPhase; label: string }[] = [
   { id: "pre", label: "Pre-Match" },
   { id: "auto", label: "Auto" },
   { id: "teleop", label: "Teleop" },
@@ -47,13 +53,53 @@ function makeBlankForm() {
 
 export default function MatchScoutingForm() {
   const { selectedEvent } = useEvent();
-  const [phase, setPhase] = useState<Phase>("pre");
+  const [formPhase, setFormPhase] = useState<FormPhase>("pre");
   const [form, setForm] = useState(makeBlankForm);
   const [submitted, setSubmitted] = useState(false);
+  const [matchStartedAt, setMatchStartedAt] = useState<string | null>(null);
 
+  // Timeline accumulates in a ref — no re-render needed per event
+  const timelineRef = useRef<ScoringEvent[]>([]);
+
+  // VOD
   const vod = useMatchVod(selectedEvent?.key ?? null, form.matchNumber);
+  const vodControlsRef = useRef<VodControls | null>(null);
 
-  const currentIndex = PHASES.findIndex((p) => p.id === phase);
+  // Timer — auto-advances form phase when a match phase begins
+  const handlePhaseChange = useCallback((timerPhase: TimerPhase) => {
+    if (timerPhase === "auto" || timerPhase === "teleop" || timerPhase === "endgame") {
+      setFormPhase(timerPhase);
+    }
+  }, []);
+
+  const timer = useMatchTimer({ onPhaseChange: handlePhaseChange });
+
+  function handleStart() {
+    const startedAt = new Date().toISOString();
+    setMatchStartedAt(startedAt);
+    timer.start();
+    vodControlsRef.current?.play();
+    setFormPhase("auto");
+  }
+
+  function handleReset() {
+    timer.reset();
+    vodControlsRef.current?.pause();
+    setMatchStartedAt(null);
+    timelineRef.current = [];
+  }
+
+  // Build event logger for the current timer phase and elapsed time
+  const activeTimerPhase: MatchTimerPhase | null =
+    timer.phase === "auto" || timer.phase === "teleop" || timer.phase === "endgame"
+      ? timer.phase
+      : null;
+
+  function makeLogger(phase: MatchTimerPhase) {
+    return (type: string, value?: number | string) => {
+      timelineRef.current.push({ type, timestamp: timer.elapsed, phase, value });
+    };
+  }
 
   function setTopLevel(field: string, value: unknown) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -77,12 +123,13 @@ export default function MatchScoutingForm() {
       teleop: form.teleop,
       endgame: form.endgame,
       notes: form.notes,
+      timeline: [...timelineRef.current],
+      matchStartedAt,
     };
 
     const queued = enqueue(record);
     setSubmitted(true);
 
-    // Opportunistic sync — fire-and-forget; data is safe in queue regardless.
     if (navigator.onLine) {
       submitMatchRecord(record)
         .then(() => markSynced(queued.id))
@@ -91,8 +138,9 @@ export default function MatchScoutingForm() {
   }
 
   function reset() {
+    handleReset();
     setForm(makeBlankForm());
-    setPhase("pre");
+    setFormPhase("pre");
     setSubmitted(false);
   }
 
@@ -101,7 +149,12 @@ export default function MatchScoutingForm() {
       <div className="msf-submitted">
         <div className="msf-submitted-icon">✓</div>
         <p className="msf-submitted-title">Match saved</p>
-        <p className="msf-submitted-sub">Queued locally — will sync when connected.</p>
+        <p className="msf-submitted-sub">
+          Queued locally — will sync when connected.
+          {timelineRef.current.length > 0 && (
+            <> · {timelineRef.current.length} events logged</>
+          )}
+        </p>
         <button className="msf-btn msf-btn--primary" onClick={reset}>
           Scout Next Match
         </button>
@@ -109,20 +162,37 @@ export default function MatchScoutingForm() {
     );
   }
 
+  const currentIndex = FORM_PHASES.findIndex((p) => p.id === formPhase);
   const matchLabel = form.matchNumber
     ? `Qual ${form.matchNumber} — ${selectedEvent?.name ?? ""}`
     : "";
 
   return (
     <div className="msf">
-      {/* VOD player — shown when match is completed and YouTube video is available */}
+      {/* Match timer — always visible once a match is set up */}
+      {selectedEvent && (
+        <MatchTimer
+          phase={timer.phase}
+          elapsed={timer.elapsed}
+          remaining={timer.remaining}
+          isRunning={timer.isRunning}
+          hasVod={!!vod.youtubeId}
+          onStart={handleStart}
+          onReset={handleReset}
+        />
+      )}
+
+      {/* VOD player — synced to match timer via controlsRef */}
       {vod.youtubeId && (
         <div className="msf-vod">
-          <MatchVodPlayer youtubeId={vod.youtubeId} matchLabel={matchLabel} />
+          <MatchVodPlayer
+            youtubeId={vod.youtubeId}
+            matchLabel={matchLabel}
+            controlsRef={vodControlsRef}
+          />
         </div>
       )}
 
-      {/* Post-match indicator when completed but no VOD yet */}
       {vod.isCompleted && !vod.youtubeId && !vod.loading && form.matchNumber >= 1 && (
         <div className="msf-post-match-banner">
           Match already played — no VOD available yet
@@ -130,12 +200,12 @@ export default function MatchScoutingForm() {
       )}
 
       <nav className="msf-tabs" aria-label="Match phases">
-        {PHASES.map(({ id, label }, i) => (
+        {FORM_PHASES.map(({ id, label }, i) => (
           <button
             key={id}
             type="button"
-            className={`msf-tab ${phase === id ? "active" : ""} ${i < currentIndex ? "done" : ""}`}
-            onClick={() => setPhase(id)}
+            className={`msf-tab ${formPhase === id ? "active" : ""} ${i < currentIndex ? "done" : ""}`}
+            onClick={() => setFormPhase(id)}
           >
             {label}
           </button>
@@ -143,7 +213,7 @@ export default function MatchScoutingForm() {
       </nav>
 
       <div className="msf-body">
-        {phase === "pre" && (
+        {formPhase === "pre" && (
           <PreMatch
             matchNumber={form.matchNumber}
             teamNumber={form.teamNumber}
@@ -153,26 +223,29 @@ export default function MatchScoutingForm() {
             onChange={setTopLevel}
           />
         )}
-        {phase === "auto" && (
+        {formPhase === "auto" && (
           <PhaseAuto
             data={form.auto}
             onChange={(auto) => setForm((f) => ({ ...f, auto }))}
+            onLog={activeTimerPhase === "auto" ? makeLogger("auto") : undefined}
           />
         )}
-        {phase === "teleop" && (
+        {formPhase === "teleop" && (
           <PhaseTeleop
             data={form.teleop}
             onChange={(teleop) => setForm((f) => ({ ...f, teleop }))}
+            onLog={activeTimerPhase === "teleop" ? makeLogger("teleop") : undefined}
           />
         )}
-        {phase === "endgame" && (
+        {formPhase === "endgame" && (
           <PhaseEndgame
             data={form.endgame}
             onChange={(endgame) => setForm((f) => ({ ...f, endgame }))}
+            onLog={activeTimerPhase === "endgame" ? makeLogger("endgame") : undefined}
           />
         )}
 
-        {phase === "endgame" && (
+        {formPhase === "endgame" && (
           <div className="msf-notes">
             <label className="msf-notes-label" htmlFor="notes">
               Notes
@@ -194,16 +267,16 @@ export default function MatchScoutingForm() {
           <button
             type="button"
             className="msf-btn msf-btn--ghost"
-            onClick={() => setPhase(PHASES[currentIndex - 1].id)}
+            onClick={() => setFormPhase(FORM_PHASES[currentIndex - 1].id)}
           >
             Back
           </button>
         )}
-        {currentIndex < PHASES.length - 1 ? (
+        {currentIndex < FORM_PHASES.length - 1 ? (
           <button
             type="button"
             className="msf-btn msf-btn--primary"
-            onClick={() => setPhase(PHASES[currentIndex + 1].id)}
+            onClick={() => setFormPhase(FORM_PHASES[currentIndex + 1].id)}
           >
             Next
           </button>

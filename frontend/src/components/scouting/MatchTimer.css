@@ -1,0 +1,122 @@
+.match-timer {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  transition: background 0.3s;
+}
+
+.match-timer--auto    { border-bottom-color: var(--sage); }
+.match-timer--teleop  { border-bottom-color: var(--slate); }
+.match-timer--endgame { border-bottom-color: var(--amber); }
+.match-timer--finished { border-bottom-color: var(--dim); }
+
+.match-timer-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+}
+
+.match-timer-phase {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+  min-width: 4.5rem;
+}
+
+.match-timer--auto    .match-timer-phase { color: var(--sage); }
+.match-timer--teleop  .match-timer-phase { color: var(--slate); }
+.match-timer--endgame .match-timer-phase { color: var(--amber); }
+
+.match-timer-countdown {
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  letter-spacing: 0.02em;
+  flex: 1;
+  text-align: center;
+}
+
+.match-timer--endgame .match-timer-countdown { color: var(--amber); }
+.match-timer--finished .match-timer-countdown { color: var(--dim); }
+
+.match-timer-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.match-timer-start {
+  height: 2.25rem;
+  padding: 0 1rem;
+  background: var(--sage);
+  border: none;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+
+.match-timer-start:hover { background: #578068; }
+
+.match-timer-reset {
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--dim);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.match-timer-reset:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+/* Progress bar */
+.match-timer-bar {
+  position: relative;
+  height: 3px;
+  background: var(--border);
+}
+
+.match-timer-bar-fill {
+  height: 100%;
+  background: var(--dim);
+  transition: width 0.1s linear, background 0.3s;
+}
+
+.match-timer--auto    .match-timer-bar-fill { background: var(--sage); }
+.match-timer--teleop  .match-timer-bar-fill { background: var(--slate); }
+.match-timer--endgame .match-timer-bar-fill { background: var(--amber); }
+
+.match-timer-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--surface);
+  opacity: 0.6;
+}
+
+/* VOD hint */
+.match-timer-vod-hint {
+  font-size: 0.75rem;
+  color: var(--dim);
+  text-align: center;
+  padding: 0.3rem 1rem 0.4rem;
+  margin: 0;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 480px) {
+  .match-timer-countdown { font-size: 1.35rem; }
+  .match-timer-start { font-size: 0.75rem; padding: 0 0.65rem; }
+}

@@ -6,11 +6,18 @@ interface CounterProps {
   onChange: (value: number) => void;
   min?: number;
   max?: number;
+  onLog?: (delta: 1 | -1) => void;
 }
 
-export default function Counter({ label, value, onChange, min = 0, max }: CounterProps) {
-  const decrement = () => onChange(Math.max(min, value - 1));
-  const increment = () => onChange(max !== undefined ? Math.min(max, value + 1) : value + 1);
+export default function Counter({ label, value, onChange, min = 0, max, onLog }: CounterProps) {
+  function decrement() {
+    const next = Math.max(min, value - 1);
+    if (next !== value) { onChange(next); onLog?.(-1); }
+  }
+  function increment() {
+    const next = max !== undefined ? Math.min(max, value + 1) : value + 1;
+    if (next !== value) { onChange(next); onLog?.(1); }
+  }
 
   return (
     <div className="counter">

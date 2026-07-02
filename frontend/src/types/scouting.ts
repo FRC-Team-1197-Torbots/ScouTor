@@ -1,3 +1,12 @@
+export type MatchTimerPhase = "auto" | "teleop" | "endgame";
+
+export interface ScoringEvent {
+  type: string;
+  timestamp: number;          // seconds from match start
+  phase: MatchTimerPhase;
+  value?: number | string;
+}
+
 export type Alliance = "red" | "blue";
 export type AlliancePosition = 1 | 2 | 3;
 export type ClimbResult = "none" | "level2" | "level3" | "failed";
@@ -35,6 +44,8 @@ export interface MatchScoutingRecord {
   teleop: Teleop2026;
   endgame: Endgame2026;
   notes: string;
+  timeline: ScoringEvent[];
+  matchStartedAt: string | null;  // ISO timestamp when START was pressed; null if timer not used
 }
 
 export interface QueuedRecord {

@@ -1,17 +1,44 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import "./MatchVodPlayer.css";
+
+export interface VodControls {
+  play: () => void;
+  pause: () => void;
+}
+
+function ytCommand(iframe: HTMLIFrameElement, func: string, args: unknown[] = []) {
+  iframe.contentWindow?.postMessage(
+    JSON.stringify({ event: "command", func, args }),
+    "https://www.youtube-nocookie.com"
+  );
+}
 
 interface MatchVodPlayerProps {
   youtubeId: string;
   matchLabel: string;
+  controlsRef?: React.MutableRefObject<VodControls | null>;
 }
 
-export default function MatchVodPlayer({ youtubeId, matchLabel }: MatchVodPlayerProps) {
+export default function MatchVodPlayer({ youtubeId, matchLabel, controlsRef }: MatchVodPlayerProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  // Populate controlsRef so the parent can call play/pause
+  function attachControls(el: HTMLIFrameElement | null) {
+    (iframeRef as React.MutableRefObject<HTMLIFrameElement | null>).current = el;
+    if (controlsRef) {
+      controlsRef.current = el
+        ? {
+            play: () => ytCommand(el, "playVideo"),
+            pause: () => ytCommand(el, "pauseVideo"),
+          }
+        : null;
+    }
+  }
 
   const embedUrl =
     `https://www.youtube-nocookie.com/embed/${youtubeId}` +
-    `?rel=0&modestbranding=1`;
+    `?rel=0&modestbranding=1&enablejsapi=1`;
 
   return (
     <div className={`vod-player ${collapsed ? "collapsed" : ""}`}>
@@ -30,6 +57,7 @@ export default function MatchVodPlayer({ youtubeId, matchLabel }: MatchVodPlayer
       {!collapsed && (
         <div className="vod-frame-wrap">
           <iframe
+            ref={attachControls}
             className="vod-frame"
             src={embedUrl}
             title={`Match VOD — ${matchLabel}`}

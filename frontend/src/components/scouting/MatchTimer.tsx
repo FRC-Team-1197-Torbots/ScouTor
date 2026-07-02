@@ -1,0 +1,82 @@
+import type { TimerPhase } from "../../hooks/useMatchTimer";
+import { MATCH_DURATION } from "../../hooks/useMatchTimer";
+import "./MatchTimer.css";
+
+const PHASE_LABELS: Record<TimerPhase, string> = {
+  idle: "READY",
+  auto: "AUTO",
+  teleop: "TELEOP",
+  endgame: "ENDGAME",
+  finished: "DONE",
+};
+
+function formatTime(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+interface MatchTimerProps {
+  phase: TimerPhase;
+  elapsed: number;
+  remaining: number;
+  isRunning: boolean;
+  hasVod: boolean;
+  onStart: () => void;
+  onReset: () => void;
+}
+
+export default function MatchTimer({
+  phase,
+  elapsed,
+  remaining,
+  isRunning,
+  hasVod,
+  onStart,
+  onReset,
+}: MatchTimerProps) {
+  const progress = elapsed / MATCH_DURATION;
+
+  return (
+    <div className={`match-timer match-timer--${phase}`} aria-live="polite">
+      <div className="match-timer-inner">
+        <span className="match-timer-phase">{PHASE_LABELS[phase]}</span>
+
+        <span className="match-timer-countdown">
+          {phase === "idle" ? "2:30" : formatTime(remaining)}
+        </span>
+
+        <div className="match-timer-actions">
+          {phase === "idle" && (
+            <button type="button" className="match-timer-start" onClick={onStart}>
+              {hasVod ? "▶ START + PLAY VIDEO" : "▶ START MATCH"}
+            </button>
+          )}
+          {(isRunning || phase === "finished") && (
+            <button type="button" className="match-timer-reset" onClick={onReset}>
+              Reset
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Progress bar */}
+      <div className="match-timer-bar">
+        <div
+          className="match-timer-bar-fill"
+          style={{ width: `${progress * 100}%` }}
+          aria-hidden
+        />
+        {/* Phase boundary markers */}
+        <div className="match-timer-mark" style={{ left: `${(20 / 150) * 100}%` }} aria-hidden />
+        <div className="match-timer-mark" style={{ left: `${(120 / 150) * 100}%` }} aria-hidden />
+      </div>
+
+      {hasVod && phase === "idle" && (
+        <p className="match-timer-vod-hint">
+          Seek the video to match start, then press START to sync clock and video
+        </p>
+      )}
+    </div>
+  );
+}
