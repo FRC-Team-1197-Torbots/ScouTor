@@ -40,6 +40,34 @@ Design implications:
 ### Scouts Are Not Engineers
 The field-side UI must be operable by a teenager under time pressure in a loud arena. Controls must be large, forgiving, and impossible to misread. Never sacrifice scout UX for developer convenience.
 
+### Native Feel Across All Devices
+ScouTor is used on phones in the stands, tablets on the pit table, and laptops at the strategy station. It must feel purpose-built on every surface — not a desktop app squeezed onto a phone, and not a mobile app blown up on a screen.
+
+**Phone (≤ 640px)** — scouts in the stands
+- Single-column layout throughout. No horizontal scrolling, ever.
+- Touch targets minimum 44×44px (Apple HIG / Android baseline). Bigger for primary actions.
+- Full-viewport height for the scouting form; the footer with submit/next stays pinned to the bottom.
+- No hover-dependent UI. Every interaction must be reachable by tap alone.
+- Font sizes ≥ 16px on inputs to prevent iOS auto-zoom.
+
+**Tablet (641px – 1024px)** — pit scouts and strategists
+- Two-column layouts where it adds density without crowding (e.g., match data alongside form, team list beside detail).
+- Scouting form stays single-column but can use the horizontal space for wider inputs and larger buttons.
+- Navigation bar remains horizontal across the top.
+
+**Desktop / laptop (> 1024px)** — analysts and strategists in the pit
+- Multi-column data views: team comparisons, pick list alongside detail panel, match schedule beside scouting queue.
+- Wider cards, richer tables, more data visible without scrolling.
+- The scouting form is not the primary surface here — the analysis and strategy tools are. Optimize desktop for density and parallel information display.
+
+**Implementation rules:**
+- Layout is driven by CSS media queries and fluid units — not JavaScript breakpoint detection.
+- Design mobile first: write base styles for phone, then layer up with `@media (min-width: ...)` overrides.
+- Never hardcode pixel widths for content areas. Use `max-width` with `width: 100%` and let the viewport decide.
+- CSS Grid and Flexbox are the layout tools. Float-based or position-based layout is not acceptable.
+- Test every new page or component at 375px, 768px, and 1280px before considering it done.
+- A layout that looks fine on desktop but breaks at 375px is a broken layout.
+
 ### Speed of Insight
 The value of scouting is decisions made in the alliance selection queue. Any feature that doesn't eventually help a drive team make a better pick, ban, or strategy call is low priority. Build the data pipeline before the dashboard polish.
 
@@ -93,7 +121,10 @@ First-party scouting data is valuable but incomplete. It must be enriched and va
 ### Frontend (React + Vite)
 - Component state stays local unless it genuinely needs to be global.
 - Zustand or Context for shared state — no Redux unless complexity demands it.
-- Mobile-first layout. Scouts use phones and tablets, not laptops.
+- Mobile-first layout. Write base CSS for phones, then widen with `min-width` media queries.
+- Every page has three tested states: 375px (phone), 768px (tablet), 1280px (desktop). If it doesn't work at all three, it's not done.
+- Use CSS custom properties for spacing, font sizes, and layout values that shift across breakpoints — change one variable, everything adjusts.
+- Responsive layout switching (single-column → multi-column) is done in CSS, not with conditional React renders. If the same component renders on both mobile and desktop, CSS decides how it looks — not `useWindowSize`.
 
 ### Docker
 - Dev and prod containers should behave identically modulo hot-reload.
