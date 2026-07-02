@@ -1,6 +1,15 @@
 from pydantic import BaseModel
 
 
+class TBATeam(BaseModel):
+    key: str
+    team_number: int
+    nickname: str | None = None
+    city: str | None = None
+    state_prov: str | None = None
+    country: str | None = None
+
+
 class TBAEvent(BaseModel):
     key: str
     name: str

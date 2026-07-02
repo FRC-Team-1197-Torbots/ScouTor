@@ -1,5 +1,8 @@
 import type { Alliance, AlliancePosition } from "../../types/scouting";
+import { useEvent } from "../../store/EventContext";
+import { useEventTeams } from "../../hooks/useEventTeams";
 import AllianceToggle from "./AllianceToggle";
+import TeamSelector from "./TeamSelector";
 import "./PreMatch.css";
 
 interface PreMatchProps {
@@ -19,6 +22,12 @@ export default function PreMatch({
   scoutName,
   onChange,
 }: PreMatchProps) {
+  const { selectedEvent } = useEvent();
+  const { teams, loading } = useEventTeams(
+    selectedEvent?.year ?? null,
+    selectedEvent?.key ?? null
+  );
+
   return (
     <div className="prematch">
       <div className="field-row">
@@ -35,18 +44,27 @@ export default function PreMatch({
           />
         </label>
 
-        <label className="field-label">
-          Team #
-          <input
-            className="field-input"
-            type="number"
-            min={1}
-            value={teamNumber || ""}
-            onChange={(e) => onChange("teamNumber", parseInt(e.target.value) || 0)}
-            inputMode="numeric"
-            placeholder="1234"
+        {selectedEvent ? (
+          <TeamSelector
+            teams={teams}
+            loading={loading}
+            value={teamNumber}
+            onChange={(n) => onChange("teamNumber", n)}
           />
-        </label>
+        ) : (
+          <label className="field-label">
+            Team #
+            <input
+              className="field-input"
+              type="number"
+              min={1}
+              value={teamNumber || ""}
+              onChange={(e) => onChange("teamNumber", parseInt(e.target.value) || 0)}
+              inputMode="numeric"
+              placeholder="1234"
+            />
+          </label>
+        )}
       </div>
 
       <AllianceToggle value={alliance} onChange={(v) => onChange("alliance", v)} />

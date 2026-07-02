@@ -1,7 +1,7 @@
 from unittest.mock import AsyncMock, patch
 from httpx import AsyncClient, ASGITransport
 from app.main import app
-from app.schemas.tba import TBAEvent
+from app.schemas.tba import TBAEvent, TBATeam
 
 MOCK_EVENT = TBAEvent(
     key="2025miket",
@@ -37,6 +37,71 @@ async def test_list_events_invalid_year():
         response = await client.get("/api/events/1800")
 
     assert response.status_code == 400
+
+
+MOCK_TEAMS = [
+    TBATeam(key="frc1197", team_number=1197, nickname="TorBots", city="Livonia", state_prov="Michigan", country="USA"),
+    TBATeam(key="frc254", team_number=254, nickname="The Cheesy Poofs", city="San Jose", state_prov="California", country="USA"),
+    TBATeam(key="frc33", team_number=33, nickname="Killer Bees", city="Auburn Hills", state_prov="Michigan", country="USA"),
+]
+
+
+async def test_list_event_teams_ok():
+    with patch("app.routers.events.tba.get_teams_by_event", new_callable=AsyncMock) as mock:
+        mock.return_value = MOCK_TEAMS
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            response = await client.get("/api/events/2025/2025miket/teams")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 3
+    # Sorted by team_number
+    assert data[0]["team_number"] == 33
+    assert data[1]["team_number"] == 254
+    assert data[2]["team_number"] == 1197
+
+
+async def test_list_event_teams_returns_nickname():
+    with patch("app.routers.events.tba.get_teams_by_event", new_callable=AsyncMock) as mock:
+        mock.return_value = [MOCK_TEAMS[0]]
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            response = await client.get("/api/events/2025/2025miket/teams")
+
+    data = response.json()
+    assert data[0]["nickname"] == "TorBots"
+    assert data[0]["key"] == "frc1197"
+
+
+async def test_list_event_teams_tba_unreachable():
+    import httpx
+
+    with patch("app.routers.events.tba.get_teams_by_event", new_callable=AsyncMock) as mock:
+        mock.side_effect = httpx.RequestError("connection failed")
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            response = await client.get("/api/events/2025/2025miket/teams")
+
+    assert response.status_code == 503
+
+
+async def test_list_event_teams_not_found():
+    import httpx
+
+    with patch("app.routers.events.tba.get_teams_by_event", new_callable=AsyncMock) as mock:
+        mock.side_effect = httpx.HTTPStatusError(
+            "not found", request=None, response=type("R", (), {"status_code": 404})()
+        )
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            response = await client.get("/api/events/2025/invalid_key/teams")
+
+    assert response.status_code == 404
 
 
 async def test_list_events_tba_unreachable():
