@@ -1,7 +1,7 @@
 import time
 import httpx
 from app.config import settings
-from app.schemas.tba import TBAEvent, TBATeam
+from app.schemas.tba import TBAEvent, TBAMatch, TBATeam
 
 _BASE_URL = "https://www.thebluealliance.com/api/v3"
 _CACHE: dict[str, tuple[float, object]] = {}
@@ -45,3 +45,8 @@ async def get_teams_by_event(event_key: str) -> list[TBATeam]:
 async def get_team_events(team_key: str, year: int) -> list[TBAEvent]:
     raw = await _get(f"/team/{team_key}/events/{year}/simple", _EVENT_LIST_TTL)
     return [TBAEvent(**ev) for ev in raw]
+
+
+async def get_match(match_key: str) -> TBAMatch:
+    raw = await _get(f"/match/{match_key}", _LIVE_DATA_TTL)
+    return TBAMatch(**raw)

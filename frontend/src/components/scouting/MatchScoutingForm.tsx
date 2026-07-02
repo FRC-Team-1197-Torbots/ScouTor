@@ -10,10 +10,12 @@ import type {
 import { enqueue, markSynced } from "../../utils/scoutingQueue";
 import { submitMatchRecord } from "../../api/scouting";
 import { useEvent } from "../../store/EventContext";
+import { useMatchVod } from "../../hooks/useMatchVod";
 import PreMatch from "./PreMatch";
 import PhaseAuto from "./PhaseAuto";
 import PhaseTeleop from "./PhaseTeleop";
 import PhaseEndgame from "./PhaseEndgame";
+import MatchVodPlayer from "./MatchVodPlayer";
 import "./MatchScoutingForm.css";
 
 type Phase = "pre" | "auto" | "teleop" | "endgame";
@@ -48,6 +50,8 @@ export default function MatchScoutingForm() {
   const [phase, setPhase] = useState<Phase>("pre");
   const [form, setForm] = useState(makeBlankForm);
   const [submitted, setSubmitted] = useState(false);
+
+  const vod = useMatchVod(selectedEvent?.key ?? null, form.matchNumber);
 
   const currentIndex = PHASES.findIndex((p) => p.id === phase);
 
@@ -105,8 +109,26 @@ export default function MatchScoutingForm() {
     );
   }
 
+  const matchLabel = form.matchNumber
+    ? `Qual ${form.matchNumber} — ${selectedEvent?.name ?? ""}`
+    : "";
+
   return (
     <div className="msf">
+      {/* VOD player — shown when match is completed and YouTube video is available */}
+      {vod.youtubeId && (
+        <div className="msf-vod">
+          <MatchVodPlayer youtubeId={vod.youtubeId} matchLabel={matchLabel} />
+        </div>
+      )}
+
+      {/* Post-match indicator when completed but no VOD yet */}
+      {vod.isCompleted && !vod.youtubeId && !vod.loading && form.matchNumber >= 1 && (
+        <div className="msf-post-match-banner">
+          Match already played — no VOD available yet
+        </div>
+      )}
+
       <nav className="msf-tabs" aria-label="Match phases">
         {PHASES.map(({ id, label }, i) => (
           <button

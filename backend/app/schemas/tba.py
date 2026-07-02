@@ -1,6 +1,33 @@
 from pydantic import BaseModel
 
 
+class TBAMatchVideo(BaseModel):
+    type: str   # "youtube", "tba", etc.
+    key: str    # video ID within that platform
+
+
+class TBAMatch(BaseModel):
+    key: str
+    event_key: str
+    comp_level: str         # "qm", "sf", "f"
+    match_number: int
+    set_number: int = 1
+    winning_alliance: str | None = None
+    actual_time: int | None = None  # unix timestamp; None if match not yet played
+    videos: list[TBAMatchVideo] = []
+
+    @property
+    def is_completed(self) -> bool:
+        return self.actual_time is not None
+
+    @property
+    def youtube_id(self) -> str | None:
+        for v in self.videos:
+            if v.type == "youtube":
+                return v.key
+        return None
+
+
 class TBATeam(BaseModel):
     key: str
     team_number: int
