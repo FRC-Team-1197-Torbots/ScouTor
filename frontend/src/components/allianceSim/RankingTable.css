@@ -1,0 +1,53 @@
+.ranking-table-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.ranking-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.ranking-table th,
+.ranking-table td {
+  padding: var(--as-card-padding, 0.6rem) 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.ranking-table th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ranking-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ranking-table-team {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ranking-table tr.divergent {
+  background: rgba(212, 146, 30, 0.12);
+}
+
+.ranking-table-empty {
+  padding: 1rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+@media (min-width: 768px) {
+  .ranking-table-wrap {
+    overflow-x: visible;
+  }
+}

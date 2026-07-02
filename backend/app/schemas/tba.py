@@ -37,6 +37,29 @@ class TBATeam(BaseModel):
     country: str | None = None
 
 
+class TBARankingRecord(BaseModel):
+    wins: int
+    losses: int
+    ties: int
+
+
+class TBARanking(BaseModel):
+    rank: int
+    team_key: str
+    record: TBARankingRecord
+    matches_played: int
+    dq: int = 0
+
+    @property
+    def team_number(self) -> int:
+        return int(self.team_key.removeprefix("frc"))
+
+    @property
+    def win_rate(self) -> float:
+        total = self.record.wins + self.record.losses + self.record.ties
+        return self.record.wins / total if total else 0.0
+
+
 class TBAEvent(BaseModel):
     key: str
     name: str

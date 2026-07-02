@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from app.services.tba import get_events_by_year, get_event, _CACHE
-from app.schemas.tba import TBAEvent
+from app.services.tba import get_events_by_year, get_event, get_event_rankings, _CACHE
+from app.schemas.tba import TBAEvent, TBARanking
 
 MOCK_EVENT = {
     "key": "2025miket",
@@ -65,6 +65,49 @@ async def test_get_event_returns_single_event():
 
     assert isinstance(event, TBAEvent)
     assert event.key == "2025miket"
+
+
+MOCK_RANKINGS_RESPONSE = {
+    "rankings": [
+        {
+            "rank": 1,
+            "team_key": "frc254",
+            "record": {"wins": 10, "losses": 2, "ties": 0},
+            "matches_played": 12,
+            "dq": 0,
+        }
+    ],
+    "sort_order_info": [{"name": "Ranking Score", "precision": 2}],
+}
+
+
+async def test_get_event_rankings_returns_list():
+    mock_response = MagicMock()
+    mock_response.json.return_value = MOCK_RANKINGS_RESPONSE
+
+    with patch("app.services.tba.httpx.AsyncClient") as mock_client:
+        mock_client.return_value.__aenter__.return_value.get = AsyncMock(
+            return_value=mock_response
+        )
+        rankings = await get_event_rankings("2025miket")
+
+    assert len(rankings) == 1
+    assert isinstance(rankings[0], TBARanking)
+    assert rankings[0].team_number == 254
+    assert rankings[0].win_rate == 10 / 12
+
+
+async def test_get_event_rankings_empty():
+    mock_response = MagicMock()
+    mock_response.json.return_value = {"rankings": [], "sort_order_info": []}
+
+    with patch("app.services.tba.httpx.AsyncClient") as mock_client:
+        mock_client.return_value.__aenter__.return_value.get = AsyncMock(
+            return_value=mock_response
+        )
+        rankings = await get_event_rankings("2025miket")
+
+    assert rankings == []
 
 
 def test_tba_event_location_property():

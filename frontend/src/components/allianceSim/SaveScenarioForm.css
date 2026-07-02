@@ -1,0 +1,42 @@
+.save-scenario-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.save-scenario-input {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.save-scenario-button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  background: var(--red);
+  border: none;
+  border-radius: 4px;
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.save-scenario-button:disabled {
+  background: var(--surface2);
+  color: var(--dim);
+  cursor: not-allowed;
+}
+
+@media (min-width: 768px) {
+  .save-scenario-form {
+    flex-direction: row;
+  }
+
+  .save-scenario-input {
+    flex: 1;
+  }
+}

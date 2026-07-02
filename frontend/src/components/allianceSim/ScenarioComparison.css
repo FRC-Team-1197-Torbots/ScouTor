@@ -1,0 +1,69 @@
+.scenario-comparison-empty {
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 0.5rem 0;
+}
+
+.scenario-comparison {
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-gap, 0.75rem);
+}
+
+.scenario-comparison-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: var(--as-card-padding, 1rem);
+  min-width: 0;
+}
+
+.scenario-comparison-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.scenario-comparison-name {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.scenario-comparison-method {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.scenario-comparison-alliances {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.scenario-comparison-seed {
+  color: var(--muted);
+}
+
+.scenario-comparison-captain {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.scenario-comparison-picks {
+  color: var(--muted);
+}
+
+@media (min-width: 768px) {
+  .scenario-comparison {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .scenario-comparison-card {
+    flex: 1 1 260px;
+  }
+}
