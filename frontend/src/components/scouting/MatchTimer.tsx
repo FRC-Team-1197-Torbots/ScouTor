@@ -1,5 +1,5 @@
 import type { TimerPhase } from "../../hooks/useMatchTimer";
-import { MATCH_DURATION } from "../../hooks/useMatchTimer";
+import { AUTO_DURATION, ENDGAME_START, MATCH_DURATION } from "../../hooks/useMatchTimer";
 import "./MatchTimer.css";
 
 const PHASE_LABELS: Record<TimerPhase, string> = {
@@ -45,7 +45,7 @@ export default function MatchTimer({
         <span className="match-timer-phase">{PHASE_LABELS[phase]}</span>
 
         <span className="match-timer-countdown">
-          {phase === "idle" ? "2:30" : formatTime(remaining)}
+          {phase === "idle" ? formatTime(AUTO_DURATION) : formatTime(remaining)}
         </span>
 
         <div className="match-timer-actions">
@@ -70,8 +70,8 @@ export default function MatchTimer({
           aria-hidden
         />
         {/* Phase boundary markers */}
-        <div className="match-timer-mark" style={{ left: `${(20 / 150) * 100}%` }} aria-hidden />
-        <div className="match-timer-mark" style={{ left: `${(120 / 150) * 100}%` }} aria-hidden />
+        <div className="match-timer-mark" style={{ left: `${(AUTO_DURATION / MATCH_DURATION) * 100}%` }} aria-hidden />
+        <div className="match-timer-mark" style={{ left: `${(ENDGAME_START / MATCH_DURATION) * 100}%` }} aria-hidden />
       </div>
 
       {hasVod && phase === "idle" && (

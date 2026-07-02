@@ -2,9 +2,9 @@
   "season": 2026,
   "name": "REBUILT",
   "match": {
-    "totalDuration": 150,
+    "totalDuration": 160,
     "autoDuration": 20,
-    "endgameStart": 120
+    "endgameStart": 130
   },
   "auto": {
     "durationHint": "20 seconds — robots operate autonomously",
@@ -23,7 +23,7 @@
     }
   },
   "teleop": {
-    "durationHint": "1 min 40 sec — hub alternates active by alliance",
+    "durationHint": "2 min 20 sec — 10s transition, then hub alternates every 25s (last 30s is Endgame)",
     "fuel": {
       "label": "Fuel Scored in Hub",
       "hint": "1 pt each when hub is active"

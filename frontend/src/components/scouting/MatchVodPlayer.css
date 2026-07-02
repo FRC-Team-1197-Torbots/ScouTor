@@ -63,7 +63,8 @@
   padding-top: 56.25%;
 }
 
-.vod-frame {
+.vod-mount,
+.vod-frame-wrap iframe {
   position: absolute;
   inset: 0;
   width: 100%;

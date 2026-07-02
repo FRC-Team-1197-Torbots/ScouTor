@@ -18,6 +18,10 @@ export function useMatchVod(
     loading: false,
   });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Tracks whether we've ever fetched a VOD yet — the first lookup for
+  // whatever match number the form loads with shouldn't wait behind the
+  // typing debounce, since there's no rapid input to protect against yet.
+  const hasFetchedRef = useRef(false);
 
   useEffect(() => {
     // Clear previous timer and reset state when inputs change
@@ -26,8 +30,7 @@ export function useMatchVod(
 
     if (!eventKey || matchNumber < 1) return;
 
-    // Debounce so rapid match-number typing doesn't hammer the API
-    timerRef.current = setTimeout(() => {
+    const load = () => {
       const matchKey = `${eventKey}_qm${matchNumber}`;
       let cancelled = false;
 
@@ -47,10 +50,23 @@ export function useMatchVod(
         });
 
       return () => { cancelled = true; };
+    };
+
+    if (!hasFetchedRef.current) {
+      hasFetchedRef.current = true;
+      const cancel = load();
+      return cancel;
+    }
+
+    // Debounce so rapid match-number typing doesn't hammer the API
+    let cancel: (() => void) | undefined;
+    timerRef.current = setTimeout(() => {
+      cancel = load();
     }, 600);
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      cancel?.();
     };
   }, [eventKey, matchNumber]);
 

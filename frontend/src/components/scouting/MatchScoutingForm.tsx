@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   Alliance,
   AlliancePosition,
@@ -29,6 +29,17 @@ import "./MatchScoutingForm.css";
 
 type FormPhase = "pre" | MatchTimerPhase;
 
+// How long TELEOP's clock holds at its starting value before counting down,
+// tunable per-scout since there's no manual rule to settle this by — see
+// useMatchTimer's transitionHoldSeconds. Persisted locally so it doesn't
+// need re-entering every match.
+const TRANSITION_HOLD_KEY = "scoutor_transition_hold_seconds";
+
+function loadTransitionHold(): number {
+  const raw = Number(localStorage.getItem(TRANSITION_HOLD_KEY));
+  return Number.isFinite(raw) && raw >= 0 ? raw : 0;
+}
+
 const FORM_PHASES: { id: FormPhase; label: string }[] = [
   { id: "pre", label: "Pre-Match" },
   { id: "auto", label: "Auto" },
@@ -38,7 +49,7 @@ const FORM_PHASES: { id: FormPhase; label: string }[] = [
 
 function makeBlankForm() {
   return {
-    matchNumber: 0,
+    matchNumber: 1,
     teamNumber: 0,
     alliance: "red" as Alliance,
     alliancePosition: 1 as AlliancePosition,
@@ -57,6 +68,7 @@ export default function MatchScoutingForm() {
   const [submitted, setSubmitted] = useState(false);
   const [matchStartedAt, setMatchStartedAt] = useState<string | null>(null);
   const [vodStartSeconds, setVodStartSeconds] = useState<number | null>(null);
+  const [transitionHoldSeconds, setTransitionHoldSeconds] = useState(loadTransitionHold);
 
   // Timeline accumulates in a ref — no re-render needed per event
   const timelineRef = useRef<ScoringEvent[]>([]);
@@ -72,7 +84,43 @@ export default function MatchScoutingForm() {
     }
   }, []);
 
-  const timer = useMatchTimer({ onPhaseChange: handlePhaseChange });
+  const timer = useMatchTimer({ onPhaseChange: handlePhaseChange, transitionHoldSeconds });
+
+  function changeTransitionHold(seconds: number) {
+    const clamped = Math.max(0, seconds);
+    setTransitionHoldSeconds(clamped);
+    localStorage.setItem(TRANSITION_HOLD_KEY, String(clamped));
+  }
+
+  // The video and our clock are two independent clocks with nothing keeping
+  // them in lockstep — buffering after a seek, tab throttling, or a playback
+  // rate that isn't exactly 1x will all make them drift apart, and the drift
+  // only grows the longer the match runs. Resync against the video's real
+  // position periodically instead of trusting Date.now() extrapolation alone.
+  useEffect(() => {
+    if (!vod.youtubeId || !timer.isRunning) return;
+
+    const baseOffset = vodStartSeconds ?? 0;
+    // getCurrentTime() can briefly report the same value on consecutive
+    // polls (reporting lag inside the IFrame API, not an actual pause in
+    // the video). Syncing to a reading that hasn't advanced would yank our
+    // clock backward in time every 200ms, holding it dead flat for however
+    // long the stale reading persists. Only correct against readings that
+    // are actually moving forward — otherwise trust our own clock, which
+    // ticks smoothly on its own between polls regardless.
+    let lastVideoTime: number | null = null;
+
+    const id = setInterval(() => {
+      const videoTime = vodControlsRef.current?.getCurrentTime();
+      if (videoTime == null) return;
+      if (lastVideoTime !== null && videoTime <= lastVideoTime) return;
+      lastVideoTime = videoTime;
+
+      timer.sync(Math.max(0, videoTime - baseOffset));
+    }, 200);
+
+    return () => clearInterval(id);
+  }, [vod.youtubeId, timer.isRunning, timer.sync, vodStartSeconds]);
 
   function handleStart() {
     const startedAt = new Date().toISOString();
@@ -226,6 +274,24 @@ export default function MatchScoutingForm() {
                     }}
                   />
                   <span className="msf-vod-offset-unit">s into video</span>
+                </div>
+              )}
+              {!timer.isRunning && timer.phase === "idle" && (
+                <div className="msf-vod-offset">
+                  <label className="msf-vod-offset-label" htmlFor="transition-hold">
+                    Auto→Teleop hold
+                  </label>
+                  <input
+                    id="transition-hold"
+                    type="number"
+                    className="msf-vod-offset-input"
+                    min={0}
+                    step={1}
+                    placeholder="0"
+                    value={transitionHoldSeconds || ""}
+                    onChange={(e) => changeTransitionHold(Number(e.target.value) || 0)}
+                  />
+                  <span className="msf-vod-offset-unit">s before Teleop counts down</span>
                 </div>
               )}
             </div>
