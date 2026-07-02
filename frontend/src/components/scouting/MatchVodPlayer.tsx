@@ -4,6 +4,7 @@ import "./MatchVodPlayer.css";
 export interface VodControls {
   play: () => void;
   pause: () => void;
+  seekTo: (seconds: number) => void;
 }
 
 function ytCommand(iframe: HTMLIFrameElement, func: string, args: unknown[] = []) {
@@ -31,6 +32,7 @@ export default function MatchVodPlayer({ youtubeId, matchLabel, controlsRef }: M
         ? {
             play: () => ytCommand(el, "playVideo"),
             pause: () => ytCommand(el, "pauseVideo"),
+            seekTo: (seconds: number) => ytCommand(el, "seekTo", [seconds, true]),
           }
         : null;
     }

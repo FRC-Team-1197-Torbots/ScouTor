@@ -4,10 +4,100 @@
   height: 100%;
   max-width: 480px;
   margin: 0 auto;
+  width: 100%;
+}
+
+/* Tablet and up: still single-column (this is a field data-entry form, not
+   a dashboard), but stop pinning it to a phone-width column — give inputs
+   and buttons room to breathe. */
+@media (min-width: 641px) {
+  .msf {
+    max-width: 640px;
+  }
+}
+
+/* When a VOD is playing alongside the form (.msf-content--split, below),
+   drop the column cap entirely so the pair can use the full page width. */
+@media (min-width: 768px) {
+  .msf.msf--split {
+    max-width: 100%;
+  }
+}
+
+.msf-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.msf-form-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Tablet/desktop with a VOD: video and form side by side instead of the
+   video eating a full screen's height above a phone-width form. */
+@media (min-width: 768px) {
+  .msf-content--split {
+    display: grid;
+    grid-template-columns: minmax(280px, 1.3fr) minmax(320px, 460px);
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  .msf-vod-pane {
+    position: sticky;
+    top: 1rem;
+  }
+
+  /* Side by side, the video isn't stacked above anything — the divider
+     border between it and the next section no longer applies. */
+  .msf-vod-pane .msf-vod {
+    border-bottom: none;
+  }
 }
 
 .msf-vod {
   border-bottom: 1px solid var(--border);
+}
+
+.msf-vod-offset {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--surface2);
+  border-top: 1px solid var(--border);
+}
+
+.msf-vod-offset-label {
+  font-size: 0.8rem;
+  color: var(--text2);
+  flex-shrink: 0;
+}
+
+.msf-vod-offset-input {
+  width: 5rem;
+  padding: 0.25rem 0.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.msf-vod-offset-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.msf-vod-offset-unit {
+  font-size: 0.8rem;
+  color: var(--text2);
 }
 
 .msf-post-match-banner {

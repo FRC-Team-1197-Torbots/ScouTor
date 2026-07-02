@@ -1,0 +1,49 @@
+{
+  "season": 2026,
+  "name": "REBUILT",
+  "match": {
+    "totalDuration": 150,
+    "autoDuration": 20,
+    "endgameStart": 120
+  },
+  "auto": {
+    "durationHint": "20 seconds — robots operate autonomously",
+    "mobility": {
+      "onLabel": "Left Starting Zone",
+      "offLabel": "Did Not Leave"
+    },
+    "fuel": {
+      "label": "Fuel Scored in Hub",
+      "hint": "1 pt each"
+    },
+    "level1Climb": {
+      "onLabel": "Level 1 Climb (15 pts)",
+      "offLabel": "No Auto Climb",
+      "hint": "Max 2 robots per alliance"
+    }
+  },
+  "teleop": {
+    "durationHint": "1 min 40 sec — hub alternates active by alliance",
+    "fuel": {
+      "label": "Fuel Scored in Hub",
+      "hint": "1 pt each when hub is active"
+    },
+    "defense": {
+      "onLabel": "Played Defense",
+      "offLabel": "No Defense"
+    },
+    "disabled": {
+      "onLabel": "Was Disabled",
+      "offLabel": "Not Disabled"
+    }
+  },
+  "endgame": {
+    "durationHint": "Last ~30 sec — robots attempt tower climb",
+    "climbOptions": [
+      { "value": "none", "label": "No Climb", "points": 0 },
+      { "value": "level2", "label": "Level 2 Climb", "points": 20 },
+      { "value": "level3", "label": "Level 3 Climb", "points": 30 },
+      { "value": "failed", "label": "Attempted / Failed", "points": 0 }
+    ]
+  }
+}

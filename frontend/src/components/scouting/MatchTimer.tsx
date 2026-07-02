@@ -22,6 +22,7 @@ interface MatchTimerProps {
   remaining: number;
   isRunning: boolean;
   hasVod: boolean;
+  vodStartSeconds: number | null;
   onStart: () => void;
   onReset: () => void;
 }
@@ -32,6 +33,7 @@ export default function MatchTimer({
   remaining,
   isRunning,
   hasVod,
+  vodStartSeconds,
   onStart,
   onReset,
 }: MatchTimerProps) {
@@ -74,7 +76,9 @@ export default function MatchTimer({
 
       {hasVod && phase === "idle" && (
         <p className="match-timer-vod-hint">
-          Seek the video to match start, then press START to sync clock and video
+          {vodStartSeconds !== null
+            ? `START will seek video to ${vodStartSeconds}s and begin the clock`
+            : "Enter match start position below, or seek the video manually before pressing START"}
         </p>
       )}
     </div>

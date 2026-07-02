@@ -1,3 +1,5 @@
+import type { ActiveAuto, ActiveEndgame, ActiveTeleop } from "../config/games/active";
+
 export type MatchTimerPhase = "auto" | "teleop" | "endgame";
 
 export interface ScoringEvent {
@@ -9,23 +11,6 @@ export interface ScoringEvent {
 
 export type Alliance = "red" | "blue";
 export type AlliancePosition = 1 | 2 | 3;
-export type ClimbResult = "none" | "level2" | "level3" | "failed";
-
-export interface Auto2026 {
-  mobility: boolean;
-  fuelScored: number;
-  level1Climb: boolean;
-}
-
-export interface Teleop2026 {
-  fuelScored: number;
-  playedDefense: boolean;
-  wasDisabled: boolean;
-}
-
-export interface Endgame2026 {
-  climbResult: ClimbResult;
-}
 
 export interface MatchScoutingRecord {
   // Season-invariant
@@ -38,11 +23,11 @@ export interface MatchScoutingRecord {
   timestamp: string;
   source: "human";
   confidence: 1;
-  season: 2026;
-  // Season-specific (REBUILT 2026)
-  auto: Auto2026;
-  teleop: Teleop2026;
-  endgame: Endgame2026;
+  season: number;
+  // Season-specific — shape defined by the active season's game module
+  auto: ActiveAuto;
+  teleop: ActiveTeleop;
+  endgame: ActiveEndgame;
   notes: string;
   timeline: ScoringEvent[];
   matchStartedAt: string | null;  // ISO timestamp when START was pressed; null if timer not used

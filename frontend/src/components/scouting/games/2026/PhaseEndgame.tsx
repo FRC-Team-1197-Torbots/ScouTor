@@ -1,13 +1,10 @@
-import type { ClimbResult, Endgame2026 } from "../../types/scouting";
-import "./Phase.css";
-import "./PhaseEndgame.css";
+import gameConfig from "../../../../config/games/2026.json";
+import type { ClimbResult, Endgame2026 } from "./types";
+import "../../Phase.css";
+import "../../PhaseEndgame.css";
 
-const CLIMB_OPTIONS: { value: ClimbResult; label: string; pts: string }[] = [
-  { value: "none", label: "No Climb", pts: "0 pts" },
-  { value: "level2", label: "Level 2 Climb", pts: "20 pts" },
-  { value: "level3", label: "Level 3 Climb", pts: "30 pts" },
-  { value: "failed", label: "Attempted / Failed", pts: "0 pts" },
-];
+const { endgame: config } = gameConfig;
+const CLIMB_OPTIONS = config.climbOptions as { value: ClimbResult; label: string; points: number }[];
 
 type EventLogger = (type: string, value?: number | string) => void;
 
@@ -20,11 +17,11 @@ interface PhaseEndgameProps {
 export default function PhaseEndgame({ data, onChange, onLog }: PhaseEndgameProps) {
   return (
     <div className="phase">
-      <p className="phase-duration">Last ~30 sec — robots attempt tower climb</p>
+      <p className="phase-duration">{config.durationHint}</p>
 
       <div className="phase-section">
         <div className="climb-grid">
-          {CLIMB_OPTIONS.map(({ value, label, pts }) => (
+          {CLIMB_OPTIONS.map(({ value, label, points }) => (
             <button
               key={value}
               type="button"
@@ -35,7 +32,7 @@ export default function PhaseEndgame({ data, onChange, onLog }: PhaseEndgameProp
               }}
             >
               <span className="climb-label">{label}</span>
-              <span className="climb-pts">{pts}</span>
+              <span className="climb-pts">{points} pts</span>
             </button>
           ))}
         </div>

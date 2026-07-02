@@ -2,13 +2,19 @@ import { useCallback, useRef, useState } from "react";
 import type {
   Alliance,
   AlliancePosition,
-  Auto2026,
-  Teleop2026,
-  Endgame2026,
   MatchScoutingRecord,
   MatchTimerPhase,
   ScoringEvent,
 } from "../../types/scouting";
+import {
+  ACTIVE_SEASON,
+  DEFAULT_AUTO,
+  DEFAULT_TELEOP,
+  DEFAULT_ENDGAME,
+  PhaseAuto,
+  PhaseTeleop,
+  PhaseEndgame,
+} from "../../config/games/active";
 import { enqueue, markSynced } from "../../utils/scoutingQueue";
 import { submitMatchRecord } from "../../api/scouting";
 import { useEvent } from "../../store/EventContext";
@@ -17,9 +23,6 @@ import { useMatchTimer } from "../../hooks/useMatchTimer";
 import type { TimerPhase } from "../../hooks/useMatchTimer";
 import type { VodControls } from "./MatchVodPlayer";
 import PreMatch from "./PreMatch";
-import PhaseAuto from "./PhaseAuto";
-import PhaseTeleop from "./PhaseTeleop";
-import PhaseEndgame from "./PhaseEndgame";
 import MatchTimer from "./MatchTimer";
 import MatchVodPlayer from "./MatchVodPlayer";
 import "./MatchScoutingForm.css";
@@ -32,10 +35,6 @@ const FORM_PHASES: { id: FormPhase; label: string }[] = [
   { id: "teleop", label: "Teleop" },
   { id: "endgame", label: "Endgame" },
 ];
-
-const DEFAULT_AUTO: Auto2026 = { mobility: false, fuelScored: 0, level1Climb: false };
-const DEFAULT_TELEOP: Teleop2026 = { fuelScored: 0, playedDefense: false, wasDisabled: false };
-const DEFAULT_ENDGAME: Endgame2026 = { climbResult: "none" };
 
 function makeBlankForm() {
   return {
@@ -57,6 +56,7 @@ export default function MatchScoutingForm() {
   const [form, setForm] = useState(makeBlankForm);
   const [submitted, setSubmitted] = useState(false);
   const [matchStartedAt, setMatchStartedAt] = useState<string | null>(null);
+  const [vodStartSeconds, setVodStartSeconds] = useState<number | null>(null);
 
   // Timeline accumulates in a ref — no re-render needed per event
   const timelineRef = useRef<ScoringEvent[]>([]);
@@ -78,6 +78,9 @@ export default function MatchScoutingForm() {
     const startedAt = new Date().toISOString();
     setMatchStartedAt(startedAt);
     timer.start();
+    if (vodStartSeconds !== null) {
+      vodControlsRef.current?.seekTo(vodStartSeconds);
+    }
     vodControlsRef.current?.play();
     setFormPhase("auto");
   }
@@ -118,7 +121,7 @@ export default function MatchScoutingForm() {
       timestamp: new Date().toISOString(),
       source: "human",
       confidence: 1,
-      season: 2026,
+      season: ACTIVE_SEASON,
       auto: form.auto,
       teleop: form.teleop,
       endgame: form.endgame,
@@ -142,6 +145,7 @@ export default function MatchScoutingForm() {
     setForm(makeBlankForm());
     setFormPhase("pre");
     setSubmitted(false);
+    setVodStartSeconds(null);
   }
 
   if (submitted) {
@@ -167,8 +171,10 @@ export default function MatchScoutingForm() {
     ? `Qual ${form.matchNumber} — ${selectedEvent?.name ?? ""}`
     : "";
 
+  const hasVod = !!vod.youtubeId;
+
   return (
-    <div className="msf">
+    <div className={`msf ${hasVod ? "msf--split" : ""}`}>
       {/* Match timer — always visible once a match is set up */}
       {selectedEvent && (
         <MatchTimer
@@ -176,21 +182,11 @@ export default function MatchScoutingForm() {
           elapsed={timer.elapsed}
           remaining={timer.remaining}
           isRunning={timer.isRunning}
-          hasVod={!!vod.youtubeId}
+          hasVod={hasVod}
+          vodStartSeconds={vodStartSeconds}
           onStart={handleStart}
           onReset={handleReset}
         />
-      )}
-
-      {/* VOD player — synced to match timer via controlsRef */}
-      {vod.youtubeId && (
-        <div className="msf-vod">
-          <MatchVodPlayer
-            youtubeId={vod.youtubeId}
-            matchLabel={matchLabel}
-            controlsRef={vodControlsRef}
-          />
-        </div>
       )}
 
       {vod.isCompleted && !vod.youtubeId && !vod.loading && form.matchNumber >= 1 && (
@@ -199,97 +195,137 @@ export default function MatchScoutingForm() {
         </div>
       )}
 
-      <nav className="msf-tabs" aria-label="Match phases">
-        {FORM_PHASES.map(({ id, label }, i) => (
-          <button
-            key={id}
-            type="button"
-            className={`msf-tab ${formPhase === id ? "active" : ""} ${i < currentIndex ? "done" : ""}`}
-            onClick={() => setFormPhase(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
-
-      <div className="msf-body">
-        {formPhase === "pre" && (
-          <PreMatch
-            matchNumber={form.matchNumber}
-            teamNumber={form.teamNumber}
-            alliance={form.alliance}
-            alliancePosition={form.alliancePosition}
-            scoutName={form.scoutName}
-            onChange={setTopLevel}
-          />
-        )}
-        {formPhase === "auto" && (
-          <PhaseAuto
-            data={form.auto}
-            onChange={(auto) => setForm((f) => ({ ...f, auto }))}
-            onLog={activeTimerPhase === "auto" ? makeLogger("auto") : undefined}
-          />
-        )}
-        {formPhase === "teleop" && (
-          <PhaseTeleop
-            data={form.teleop}
-            onChange={(teleop) => setForm((f) => ({ ...f, teleop }))}
-            onLog={activeTimerPhase === "teleop" ? makeLogger("teleop") : undefined}
-          />
-        )}
-        {formPhase === "endgame" && (
-          <PhaseEndgame
-            data={form.endgame}
-            onChange={(endgame) => setForm((f) => ({ ...f, endgame }))}
-            onLog={activeTimerPhase === "endgame" ? makeLogger("endgame") : undefined}
-          />
-        )}
-
-        {formPhase === "endgame" && (
-          <div className="msf-notes">
-            <label className="msf-notes-label" htmlFor="notes">
-              Notes
-            </label>
-            <textarea
-              id="notes"
-              className="msf-notes-input"
-              value={form.notes}
-              onChange={(e) => setTopLevel("notes", e.target.value)}
-              placeholder="Observations, penalties, robot behavior..."
-              rows={3}
-            />
+      {/* On tablet/desktop, with a VOD available, the video and the form
+          sit side by side instead of stacking — no reason to waste the
+          screen width watching the robot in a phone-sized column. */}
+      <div className={`msf-content ${hasVod ? "msf-content--split" : ""}`}>
+        {vod.youtubeId && (
+          <div className="msf-vod-pane">
+            <div className="msf-vod">
+              <MatchVodPlayer
+                youtubeId={vod.youtubeId}
+                matchLabel={matchLabel}
+                controlsRef={vodControlsRef}
+              />
+              {!timer.isRunning && timer.phase === "idle" && (
+                <div className="msf-vod-offset">
+                  <label className="msf-vod-offset-label" htmlFor="vod-start">
+                    Match starts at
+                  </label>
+                  <input
+                    id="vod-start"
+                    type="number"
+                    className="msf-vod-offset-input"
+                    min={0}
+                    step={1}
+                    placeholder="—"
+                    value={vodStartSeconds ?? ""}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setVodStartSeconds(v === "" ? null : Math.max(0, Number(v)));
+                    }}
+                  />
+                  <span className="msf-vod-offset-unit">s into video</span>
+                </div>
+              )}
+            </div>
           </div>
         )}
-      </div>
 
-      <div className="msf-footer">
-        {currentIndex > 0 && (
-          <button
-            type="button"
-            className="msf-btn msf-btn--ghost"
-            onClick={() => setFormPhase(FORM_PHASES[currentIndex - 1].id)}
-          >
-            Back
-          </button>
-        )}
-        {currentIndex < FORM_PHASES.length - 1 ? (
-          <button
-            type="button"
-            className="msf-btn msf-btn--primary"
-            onClick={() => setFormPhase(FORM_PHASES[currentIndex + 1].id)}
-          >
-            Next
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="msf-btn msf-btn--submit"
-            onClick={submit}
-            disabled={!selectedEvent || !form.matchNumber || !form.teamNumber || !form.scoutName}
-          >
-            Submit Match
-          </button>
-        )}
+        <div className="msf-form-pane">
+          <nav className="msf-tabs" aria-label="Match phases">
+            {FORM_PHASES.map(({ id, label }, i) => (
+              <button
+                key={id}
+                type="button"
+                className={`msf-tab ${formPhase === id ? "active" : ""} ${i < currentIndex ? "done" : ""}`}
+                onClick={() => setFormPhase(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="msf-body">
+            {formPhase === "pre" && (
+              <PreMatch
+                matchNumber={form.matchNumber}
+                teamNumber={form.teamNumber}
+                alliance={form.alliance}
+                alliancePosition={form.alliancePosition}
+                scoutName={form.scoutName}
+                onChange={setTopLevel}
+              />
+            )}
+            {formPhase === "auto" && (
+              <PhaseAuto
+                data={form.auto}
+                onChange={(auto) => setForm((f) => ({ ...f, auto }))}
+                onLog={activeTimerPhase === "auto" ? makeLogger("auto") : undefined}
+              />
+            )}
+            {formPhase === "teleop" && (
+              <PhaseTeleop
+                data={form.teleop}
+                onChange={(teleop) => setForm((f) => ({ ...f, teleop }))}
+                onLog={activeTimerPhase === "teleop" ? makeLogger("teleop") : undefined}
+              />
+            )}
+            {formPhase === "endgame" && (
+              <PhaseEndgame
+                data={form.endgame}
+                onChange={(endgame) => setForm((f) => ({ ...f, endgame }))}
+                onLog={activeTimerPhase === "endgame" ? makeLogger("endgame") : undefined}
+              />
+            )}
+
+            {formPhase === "endgame" && (
+              <div className="msf-notes">
+                <label className="msf-notes-label" htmlFor="notes">
+                  Notes
+                </label>
+                <textarea
+                  id="notes"
+                  className="msf-notes-input"
+                  value={form.notes}
+                  onChange={(e) => setTopLevel("notes", e.target.value)}
+                  placeholder="Observations, penalties, robot behavior..."
+                  rows={3}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="msf-footer">
+            {currentIndex > 0 && (
+              <button
+                type="button"
+                className="msf-btn msf-btn--ghost"
+                onClick={() => setFormPhase(FORM_PHASES[currentIndex - 1].id)}
+              >
+                Back
+              </button>
+            )}
+            {currentIndex < FORM_PHASES.length - 1 ? (
+              <button
+                type="button"
+                className="msf-btn msf-btn--primary"
+                onClick={() => setFormPhase(FORM_PHASES[currentIndex + 1].id)}
+              >
+                Next
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="msf-btn msf-btn--submit"
+                onClick={submit}
+                disabled={!selectedEvent || !form.matchNumber || !form.teamNumber || !form.scoutName}
+              >
+                Submit Match
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

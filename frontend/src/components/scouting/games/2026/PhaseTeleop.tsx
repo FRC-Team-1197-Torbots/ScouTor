@@ -1,6 +1,9 @@
-import type { Teleop2026 } from "../../types/scouting";
-import Counter from "./Counter";
-import "./Phase.css";
+import gameConfig from "../../../../config/games/2026.json";
+import Counter from "../../Counter";
+import type { Teleop2026 } from "./types";
+import "../../Phase.css";
+
+const { teleop: config } = gameConfig;
 
 type EventLogger = (type: string, value?: number | string) => void;
 
@@ -16,16 +19,16 @@ export default function PhaseTeleop({ data, onChange, onLog }: PhaseTeleopProps)
 
   return (
     <div className="phase">
-      <p className="phase-duration">2 min 20 sec — hub alternates active by alliance</p>
+      <p className="phase-duration">{config.durationHint}</p>
 
       <div className="phase-section">
         <Counter
-          label="Fuel Scored in Hub"
+          label={config.fuel.label}
           value={data.fuelScored}
           onChange={(v) => set("fuelScored", v)}
           onLog={(delta) => onLog?.("fuel", delta)}
         />
-        <p className="phase-hint">1 pt each when hub is active</p>
+        <p className="phase-hint">{config.fuel.hint}</p>
       </div>
 
       <div className="phase-section phase-section--row">
@@ -37,7 +40,7 @@ export default function PhaseTeleop({ data, onChange, onLog }: PhaseTeleopProps)
             onLog?.("defense", data.playedDefense ? "off" : "on");
           }}
         >
-          {data.playedDefense ? "Played Defense" : "No Defense"}
+          {data.playedDefense ? config.defense.onLabel : config.defense.offLabel}
         </button>
 
         <button
@@ -48,7 +51,7 @@ export default function PhaseTeleop({ data, onChange, onLog }: PhaseTeleopProps)
             onLog?.("disabled", data.wasDisabled ? "off" : "on");
           }}
         >
-          {data.wasDisabled ? "Was Disabled" : "Not Disabled"}
+          {data.wasDisabled ? config.disabled.onLabel : config.disabled.offLabel}
         </button>
       </div>
     </div>

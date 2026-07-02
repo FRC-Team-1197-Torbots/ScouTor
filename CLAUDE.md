@@ -78,6 +78,7 @@ ScouTor is not a disposable tool that resets every season. It is a growing insti
 - The data model must distinguish season-invariant fields (team number, match number, alliance, scout name, timestamp) from season-specific fields (game piece counts, endgame states, auto routes). Season-specific fields are stored in a flexible structure — not hardcoded columns that break every January.
 - Features that survive game changes are evergreen and must be built to last: team history, head-to-head records, scout reliability tracking, alliance selection tooling, export, and cross-season comparisons.
 - When adding a game-specific feature, explicitly label it as seasonal. When adding a cross-season feature, build it to be game-agnostic.
+- Season-specific display/rule values (labels, hint text, point values, phase durations, option lists) belong in a per-season JSON config file (`config/games/<year>.json`), never inlined as literals in component or schema code. Season-specific structural code (types, Pydantic models, the components that render them) lives in a dedicated `games/<year>/` directory, isolated from generic capability files. A single `active` indirection file per side (`config/games/active.ts` on the frontend, `schemas/games/active.py` on the backend) is the only place a specific year is ever named — generic files import through it, never a dated file directly. See ADR-0003.
 
 ### External Data Integration
 First-party scouting data is valuable but incomplete. It must be enriched and validated against authoritative external sources.

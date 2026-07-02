@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MatchTimerPhase } from "../types/scouting";
+import { activeGameConfig } from "../config/games/active";
 
-// FRC 2026 REBUILT match timing (seconds)
-export const MATCH_DURATION = 150;   // 2:30 total
-export const AUTO_DURATION = 20;     // autonomous period
-export const ENDGAME_START = 120;    // endgame begins at 2:00 elapsed (30s remaining)
+// Match phase durations (seconds) — sourced from the active season's game config
+export const MATCH_DURATION = activeGameConfig.match.totalDuration;
+export const AUTO_DURATION = activeGameConfig.match.autoDuration;
+export const ENDGAME_START = activeGameConfig.match.endgameStart;
 
 export type TimerPhase = "idle" | MatchTimerPhase | "finished";
 
