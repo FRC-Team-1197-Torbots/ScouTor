@@ -20,6 +20,7 @@ class TBAEvent(BaseModel):
     state_prov: str | None = None
     country: str | None = None
     event_type: int | None = None
+    week: int | None = None
 
     @property
     def location(self) -> str:

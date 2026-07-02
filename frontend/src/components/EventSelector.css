@@ -1,33 +1,259 @@
-.event-selector {
+.es-root {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* ── Trigger ── */
+.es-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   height: 2rem;
-  padding: 0 0.6rem;
+  padding: 0 0.65rem;
   background: var(--surface2);
   border: 1px solid var(--border);
   border-radius: 4px;
   color: var(--text);
   font-size: 0.85rem;
   cursor: pointer;
-  outline: none;
+  max-width: 240px;
   transition: border-color 0.15s;
-  max-width: 220px;
+  white-space: nowrap;
 }
 
-.event-selector:focus,
-.event-selector:hover {
+.es-trigger:hover,
+.es-trigger.open {
   border-color: var(--red);
 }
 
-.event-selector option {
-  background: var(--surface2);
+.es-trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.es-trigger.open .es-trigger-label,
+.es-trigger:has(.es-trigger-label:not(:empty)) .es-trigger-label {
   color: var(--text);
 }
 
-.event-selector-status {
-  font-size: 0.8rem;
+.es-trigger-caret {
+  font-size: 0.7rem;
   color: var(--dim);
-  font-style: italic;
+  flex-shrink: 0;
 }
 
-.event-selector-error {
-  color: var(--danger);
+/* ── Panel ── */
+.es-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 22rem;
+  max-width: calc(100vw - 1rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  z-index: 200;
+  overflow: hidden;
+}
+
+/* ── Year row ── */
+.es-year-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+
+.es-year-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.04em;
+}
+
+.es-year-btn {
+  width: 2rem;
+  height: 2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.es-year-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--red);
+}
+
+.es-year-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* ── Week chips ── */
+.es-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.es-chip {
+  padding: 0.2rem 0.55rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  letter-spacing: 0.03em;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.es-chip:hover {
+  color: var(--text);
+  border-color: var(--dim);
+}
+
+.es-chip.active {
+  background: var(--red-deep);
+  border-color: var(--red);
+  color: var(--text);
+}
+
+/* ── Region input ── */
+.es-region-input {
+  margin: 0.5rem 0.75rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.es-region-input:focus {
+  border-color: var(--red);
+}
+
+.es-region-input::placeholder {
+  color: var(--dim);
+}
+
+/* ── Events list ── */
+.es-list {
+  overflow-y: auto;
+  max-height: 17rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0 0.5rem;
+}
+
+.es-status {
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+  color: var(--dim);
+}
+
+.es-status--error {
+  color: var(--rose);
+}
+
+.es-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.1s;
+  width: 100%;
+}
+
+.es-option:hover {
+  background: var(--surface2);
+}
+
+.es-option.selected {
+  background: var(--red-deep);
+}
+
+.es-option-week {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0.1rem 0.3rem;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  letter-spacing: 0.03em;
+  min-width: 2.5rem;
+  text-align: center;
+}
+
+.es-option.selected .es-option-week {
+  background: var(--red-deep);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.es-option-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.es-option-name {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.es-option-loc {
+  font-size: 0.75rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.es-option-date {
+  font-size: 0.75rem;
+  color: var(--dim);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .es-panel {
+    width: calc(100vw - 2rem);
+    right: -1rem;
+  }
 }
