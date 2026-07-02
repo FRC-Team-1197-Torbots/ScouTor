@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { FRCEvent } from "../types/event";
 import { useEvent } from "../store/EventContext";
+import { fetchTeamEvents } from "../api/teams";
 import "./EventSelector.css";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEAR_MIN = 2018;
+const HOME_TEAM_NUMBER = parseInt(import.meta.env.VITE_HOME_TEAM ?? "1197", 10);
+const HOME_TEAM_KEY = `frc${HOME_TEAM_NUMBER}`;
 
-// TBA event_type values for championship events
 const CMP_TYPES = new Set([3, 4]);
 
 function isChampionship(ev: FRCEvent): boolean {
@@ -22,7 +24,6 @@ function weekLabel(ev: FRCEvent): string {
 function deriveWeekChips(events: FRCEvent[]): string[] {
   const seen = new Set<string>();
   for (const ev of events) seen.add(weekLabel(ev));
-  // Sort: W1–W9, CMP, Off
   return [...seen].sort((a, b) => {
     const order = (s: string) =>
       s === "Off" ? 99 : s === "CMP" ? 90 : parseInt(s.slice(1));
@@ -30,12 +31,16 @@ function deriveWeekChips(events: FRCEvent[]): string[] {
   });
 }
 
+// "My Events" filter — null means off, true means active
 function applyFilters(
   events: FRCEvent[],
+  myEventKeys: Set<string>,
+  myEventsActive: boolean,
   week: string | null,
   region: string
 ): FRCEvent[] {
   return events.filter((ev) => {
+    if (myEventsActive && !myEventKeys.has(ev.key)) return false;
     if (week && weekLabel(ev) !== week) return false;
     if (region) {
       const r = region.toLowerCase();
@@ -58,14 +63,31 @@ export default function EventSelector() {
   const [year, setYear] = useState(CURRENT_YEAR);
   const [weekFilter, setWeekFilter] = useState<string | null>(null);
   const [regionFilter, setRegionFilter] = useState("");
+  const [myEventKeys, setMyEventKeys] = useState<Set<string>>(new Set());
+  const [myEventsActive, setMyEventsActive] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  // Load events whenever year changes
+  // Load all events + home team's events whenever year changes
   useEffect(() => {
     loadEvents(year);
     setWeekFilter(null);
     setRegionFilter("");
+    setMyEventsActive(false);
+    setMyEventKeys(new Set());
+
+    let cancelled = false;
+    fetchTeamEvents(HOME_TEAM_KEY, year)
+      .then((teamEvents) => {
+        if (cancelled) return;
+        const keys = new Set(teamEvents.map((e) => e.key));
+        setMyEventKeys(keys);
+        if (keys.size > 0) setMyEventsActive(true); // auto-activate when team has events
+      })
+      .catch(() => {
+        // Team events unavailable — proceed without the filter
+      });
+    return () => { cancelled = true; };
   }, [year, loadEvents]);
 
   // Close on outside click
@@ -91,8 +113,12 @@ export default function EventSelector() {
     setYear((y) => Math.max(YEAR_MIN, Math.min(CURRENT_YEAR, y + delta)));
   }
 
-  const weekChips = deriveWeekChips(events);
-  const filtered = applyFilters(events, weekFilter, regionFilter);
+  const weekChips = deriveWeekChips(
+    myEventsActive
+      ? events.filter((e) => myEventKeys.has(e.key))
+      : events
+  );
+  const filtered = applyFilters(events, myEventKeys, myEventsActive, weekFilter, regionFilter);
 
   return (
     <div className="es-root">
@@ -135,9 +161,23 @@ export default function EventSelector() {
             </button>
           </div>
 
-          {/* Week chips */}
-          {weekChips.length > 0 && (
-            <div className="es-chips" role="group" aria-label="Filter by week">
+          {/* My Events + week chips */}
+          <div className="es-chips" role="group" aria-label="Filters">
+            {myEventKeys.size > 0 && (
+              <button
+                type="button"
+                className={`es-chip es-chip--my ${myEventsActive ? "active" : ""}`}
+                onClick={() => {
+                  setMyEventsActive((v) => !v);
+                  setWeekFilter(null);
+                }}
+                title={`Events Team ${HOME_TEAM_NUMBER} is attending`}
+              >
+                ★ Team {HOME_TEAM_NUMBER}
+              </button>
+            )}
+
+            {!myEventsActive && (
               <button
                 type="button"
                 className={`es-chip ${weekFilter === null ? "active" : ""}`}
@@ -145,18 +185,19 @@ export default function EventSelector() {
               >
                 All
               </button>
-              {weekChips.map((w) => (
-                <button
-                  key={w}
-                  type="button"
-                  className={`es-chip ${weekFilter === w ? "active" : ""}`}
-                  onClick={() => setWeekFilter(weekFilter === w ? null : w)}
-                >
-                  {w}
-                </button>
-              ))}
-            </div>
-          )}
+            )}
+
+            {weekChips.map((w) => (
+              <button
+                key={w}
+                type="button"
+                className={`es-chip ${weekFilter === w ? "active" : ""}`}
+                onClick={() => setWeekFilter(weekFilter === w ? null : w)}
+              >
+                {w}
+              </button>
+            ))}
+          </div>
 
           {/* Region search */}
           <input
@@ -180,12 +221,17 @@ export default function EventSelector() {
                 type="button"
                 role="option"
                 aria-selected={selectedEvent?.key === ev.key}
-                className={`es-option ${selectedEvent?.key === ev.key ? "selected" : ""}`}
+                className={`es-option ${selectedEvent?.key === ev.key ? "selected" : ""} ${myEventKeys.has(ev.key) ? "my-event" : ""}`}
                 onClick={() => selectEvent(ev)}
               >
                 <span className="es-option-week">{weekLabel(ev)}</span>
                 <span className="es-option-body">
-                  <span className="es-option-name">{ev.name}</span>
+                  <span className="es-option-name">
+                    {myEventKeys.has(ev.key) && (
+                      <span className="es-option-star" aria-label="Team attending">★ </span>
+                    )}
+                    {ev.name}
+                  </span>
                   <span className="es-option-loc">{ev.location}</span>
                 </span>
                 <span className="es-option-date">

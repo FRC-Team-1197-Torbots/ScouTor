@@ -137,6 +137,18 @@
   color: var(--text);
 }
 
+.es-chip--my {
+  color: var(--amber);
+  border-color: var(--amber);
+  background: transparent;
+}
+
+.es-chip--my.active {
+  background: rgba(212, 146, 30, 0.15);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
 /* ── Region input ── */
 .es-region-input {
   margin: 0.5rem 0.75rem;
@@ -249,6 +261,15 @@
   color: var(--dim);
   flex-shrink: 0;
   white-space: nowrap;
+}
+
+.es-option.my-event .es-option-week {
+  border-color: var(--amber);
+}
+
+.es-option-star {
+  color: var(--amber);
+  font-size: 0.75rem;
 }
 
 @media (max-width: 640px) {

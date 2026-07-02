@@ -40,3 +40,8 @@ async def get_event(event_key: str) -> TBAEvent:
 async def get_teams_by_event(event_key: str) -> list[TBATeam]:
     raw = await _get(f"/event/{event_key}/teams/simple", _EVENT_LIST_TTL)
     return [TBATeam(**t) for t in raw]
+
+
+async def get_team_events(team_key: str, year: int) -> list[TBAEvent]:
+    raw = await _get(f"/team/{team_key}/events/{year}/simple", _EVENT_LIST_TTL)
+    return [TBAEvent(**ev) for ev in raw]
