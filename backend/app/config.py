@@ -1,6 +1,17 @@
 import json
-from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _parse_cors(v: str) -> list[str]:
+    if not v.strip():
+        return ["http://localhost:5173"]
+    try:
+        parsed = json.loads(v)
+        if isinstance(parsed, list):
+            return [str(o) for o in parsed]
+    except json.JSONDecodeError:
+        pass
+    return [o.strip() for o in v.split(",") if o.strip()]
 
 
 class Settings(BaseSettings):
@@ -8,24 +19,12 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./scoutor.db"
     secret_key: str = "dev-secret-change-in-production"
-    cors_origins: list[str] = ["http://localhost:5173"]
+    cors_origins: str = "http://localhost:5173"
     tba_api_key: str = ""
 
-    @field_validator("cors_origins", mode="before")
-    @classmethod
-    def parse_cors_origins(cls, v: object) -> list[str]:
-        if isinstance(v, list):
-            return v
-        if not isinstance(v, str) or not v.strip():
-            return ["http://localhost:5173"]
-        try:
-            parsed = json.loads(v)
-            if isinstance(parsed, list):
-                return parsed
-        except json.JSONDecodeError:
-            pass
-        # Fall back to comma-separated: "http://a.com,http://b.com"
-        return [origin.strip() for origin in v.split(",") if origin.strip()]
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return _parse_cors(self.cors_origins)
 
 
 settings = Settings()
