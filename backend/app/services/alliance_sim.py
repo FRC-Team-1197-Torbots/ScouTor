@@ -184,11 +184,16 @@ def generate_auto_pick(
 ) -> list[AllianceSlot]:
     """Simple greedy snake draft, no decline modeling.
 
-    Captains are the top `num_alliances` teams by composite score, seeded 1..N
-    in rank order. Round 1 picks in seed order 1->N; round 2 (and any further
-    round) reverses to N->1, alternating — standard FRC snake order. Each pick
-    takes the highest remaining composite-ranked team not already a captain or
-    already picked.
+    Captains are not pre-locked to the top `num_alliances` teams. Matching
+    real FRC alliance selection, captain slots fill one at a time: the
+    highest remaining composite-ranked team becomes the next captain, that
+    captain immediately takes its first pick (the next highest remaining
+    team), then the highest remaining team becomes the following captain, and
+    so on — so a captain's first pick is drawn from the pool, not
+    pre-assigned. Once all `num_alliances` captains and their first picks are
+    set, any further rounds are a standard snake draft across the now-fixed
+    alliances: round 2 picks in reverse seed order N->1, round 3 forward
+    again, etc.
     """
     if num_alliances <= 0 or picks_per_alliance <= 0:
         return []
@@ -197,21 +202,23 @@ def generate_auto_pick(
     if num_alliances == 0:
         return []
 
-    slots = [
-        AllianceSlot(seed=i + 1, captain=rankings[i].team_number, picks=[])
-        for i in range(num_alliances)
-    ]
+    remaining = list(rankings)
+    slots: list[AllianceSlot] = []
 
-    drafted = {slot.captain for slot in slots}
-    remaining = [e for e in rankings if e.team_number not in drafted]
+    for seed in range(1, num_alliances + 1):
+        if not remaining:
+            break
+        captain = remaining.pop(0)
+        slot = AllianceSlot(seed=seed, captain=captain.team_number, picks=[])
+        if remaining:
+            slot.picks.append(remaining.pop(0).team_number)
+        slots.append(slot)
 
-    for round_index in range(picks_per_alliance):
+    for round_index in range(1, picks_per_alliance):
         order = slots if round_index % 2 == 0 else list(reversed(slots))
         for slot in order:
             if not remaining:
                 break
-            pick = remaining.pop(0)
-            slot.picks.append(pick.team_number)
-            drafted.add(pick.team_number)
+            slot.picks.append(remaining.pop(0).team_number)
 
     return slots

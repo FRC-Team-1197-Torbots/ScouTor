@@ -57,12 +57,15 @@ def test_snake_draft_standard_8_alliances():
     alliances = generate_auto_pick(rankings, num_alliances=8, picks_per_alliance=2)
 
     assert len(alliances) == 8
+    # Captains are not pre-locked to the top 8: each captain is the highest
+    # remaining team when its slot comes up, i.e. every other team once
+    # round-1 picks are interleaved in (1000, 1002, 1004, ...).
     captains = [a.captain for a in alliances]
-    assert captains == [1000 + i for i in range(8)]  # top 8, in rank order = seed order
+    assert captains == [1000 + 2 * i for i in range(8)]
 
-    # Round 1: seed order 1->8 picks the next 8 highest remaining (1008..1015)
+    # Round 1: each captain immediately takes the next highest remaining team.
     round1_picks = [a.picks[0] for a in alliances]
-    assert round1_picks == [1000 + i for i in range(8, 16)]
+    assert round1_picks == [1001 + 2 * i for i in range(8)]
 
     # Round 2: reversed seed order 8->1 picks the next 8 highest remaining (1016..1023)
     round2_picks_in_seed_order = [a.picks[1] for a in alliances]
@@ -81,16 +84,24 @@ def test_snake_draft_fewer_teams_than_alliance_slots():
     rankings = _rankings(5)
     alliances = generate_auto_pick(rankings, num_alliances=8, picks_per_alliance=2)
 
-    assert len(alliances) == 5
-    assert all(a.picks == [] for a in alliances)
+    # Each alliance consumes a captain + a round-1 pick from the same pool of
+    # 5, so only 3 alliances form (2 full, 1 captain-only) before teams run out.
+    assert len(alliances) == 3
+    assert [a.captain for a in alliances] == [1000, 1002, 1004]
+    assert alliances[0].picks == [1001]
+    assert alliances[1].picks == [1003]
+    assert alliances[2].picks == []
 
 
 def test_snake_draft_odd_team_count_runs_out_of_picks():
     rankings = _rankings(8)
     alliances = generate_auto_pick(rankings, num_alliances=8, picks_per_alliance=2)
 
-    assert len(alliances) == 8
-    assert all(a.picks == [] for a in alliances)
+    # 8 teams supply 4 captain+pick pairs; no teams remain for the other 4
+    # captain slots or for round 2.
+    assert len(alliances) == 4
+    assert [a.captain for a in alliances] == [1000, 1002, 1004, 1006]
+    assert all(a.picks == [1000 + 2 * i + 1] for i, a in enumerate(alliances))
 
 
 def test_snake_draft_partial_final_round():
@@ -115,8 +126,10 @@ def test_snake_draft_single_pick_per_alliance():
     alliances = generate_auto_pick(rankings, num_alliances=8, picks_per_alliance=1)
 
     assert all(len(a.picks) == 1 for a in alliances)
+    captains = [a.captain for a in alliances]
+    assert captains == [1000 + 2 * i for i in range(8)]
     round1_picks = [a.picks[0] for a in alliances]
-    assert round1_picks == [1000 + i for i in range(8, 16)]
+    assert round1_picks == [1001 + 2 * i for i in range(8)]
 
 
 # --- _min_max_normalize ---------------------------------------------------
