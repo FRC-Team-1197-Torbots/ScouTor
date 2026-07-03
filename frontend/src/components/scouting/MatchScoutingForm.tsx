@@ -260,6 +260,28 @@ export default function MatchScoutingForm() {
         />
       )}
 
+      {/* Auto→Teleop hold configures the match timer itself, not VOD playback
+          — a scout without a VOD still needs to tune it before starting the
+          clock, so it can't live gated behind vod.youtubeId. */}
+      {selectedEvent && !timer.isRunning && timer.phase === "idle" && (
+        <div className="msf-vod-offset">
+          <label className="msf-vod-offset-label" htmlFor="transition-hold">
+            Auto→Teleop hold
+          </label>
+          <input
+            id="transition-hold"
+            type="number"
+            className="msf-vod-offset-input"
+            min={0}
+            step={1}
+            placeholder="0"
+            value={transitionHoldSeconds || ""}
+            onChange={(e) => changeTransitionHold(Number(e.target.value) || 0)}
+          />
+          <span className="msf-vod-offset-unit">s before Teleop counts down</span>
+        </div>
+      )}
+
       {vod.isCompleted && !vod.youtubeId && !vod.loading && form.matchNumber >= 1 && (
         <div className="msf-post-match-banner">
           Match already played — no VOD available yet
@@ -297,24 +319,6 @@ export default function MatchScoutingForm() {
                     }}
                   />
                   <span className="msf-vod-offset-unit">s into video</span>
-                </div>
-              )}
-              {!timer.isRunning && timer.phase === "idle" && (
-                <div className="msf-vod-offset">
-                  <label className="msf-vod-offset-label" htmlFor="transition-hold">
-                    Auto→Teleop hold
-                  </label>
-                  <input
-                    id="transition-hold"
-                    type="number"
-                    className="msf-vod-offset-input"
-                    min={0}
-                    step={1}
-                    placeholder="0"
-                    value={transitionHoldSeconds || ""}
-                    onChange={(e) => changeTransitionHold(Number(e.target.value) || 0)}
-                  />
-                  <span className="msf-vod-offset-unit">s before Teleop counts down</span>
                 </div>
               )}
             </div>
