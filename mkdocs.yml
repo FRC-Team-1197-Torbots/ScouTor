@@ -32,7 +32,7 @@ nav:
     - Data Model: architecture/data-model.md
   - API Reference: api/reference.md
   - Scouting Guide: scouting/guide.md
-  - Decisions (ADR): adr/0000-template.md
+  - Decisions (ADR): adr/index.md
 
 markdown_extensions:
   - admonition
