@@ -18,7 +18,11 @@ export default function AllianceSelectionSim() {
     loading,
     error,
     generate,
-    reassignPick,
+    setCaptain,
+    moveRanking,
+    addPick,
+    removePick,
+    replacePick,
     save,
     removeScenario,
   } = useAllianceSim(eventKey);
@@ -68,12 +72,19 @@ export default function AllianceSelectionSim() {
       <div className="alliance-sim-main">
         <section className="alliance-sim-section">
           <h2>Ranked Pick List</h2>
-          <RankingTable rankings={rankings} />
+          <RankingTable rankings={rankings} onMove={moveRanking} />
         </section>
 
         <section className="alliance-sim-section">
           <h2>Alliance Board</h2>
-          <AllianceBoard alliances={alliances} onReassign={reassignPick} />
+          <AllianceBoard
+            alliances={alliances}
+            rankings={rankings}
+            onSetCaptain={setCaptain}
+            onAddPick={addPick}
+            onRemovePick={removePick}
+            onReplacePick={replacePick}
+          />
           <SaveScenarioForm onSave={save} disabled={alliances.length === 0 || loading} />
         </section>
       </div>

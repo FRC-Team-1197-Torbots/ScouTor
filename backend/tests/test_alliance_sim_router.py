@@ -32,6 +32,8 @@ MOCK_RANKINGS = [
         scouted_avg_points=None,
         tba_qual_rank=1,
         tba_win_rate=0.8,
+        projected_final_rps=30.0,
+        projected_rank=1,
     ),
     TeamRankingEntry(
         team_number=1197,
@@ -41,6 +43,8 @@ MOCK_RANKINGS = [
         scouted_avg_points=None,
         tba_qual_rank=5,
         tba_win_rate=0.5,
+        projected_final_rps=18.0,
+        projected_rank=3,
     ),
 ]
 
@@ -127,6 +131,8 @@ SCENARIO_PAYLOAD = {
             "scouted_avg_points": None,
             "tba_qual_rank": 1,
             "tba_win_rate": 0.8,
+            "projected_final_rps": 30.0,
+            "projected_rank": 1,
         }
     ],
     "alliances": [{"seed": 1, "captain": 254, "picks": [1197]}],

@@ -11,6 +11,8 @@ class RankingEntryOut(BaseModel):
     scouted_avg_points: float | None
     tba_qual_rank: int | None
     tba_win_rate: float
+    projected_final_rps: float
+    projected_rank: int
 
 
 class AllianceSlotOut(BaseModel):

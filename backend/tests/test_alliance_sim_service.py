@@ -1,15 +1,32 @@
 from unittest.mock import AsyncMock, patch
 
+import pytest
+
 from app.services.alliance_sim import (
+    EPA_WEIGHT,
     EPA_WEIGHT_NO_SCOUT,
+    PROJECTED_WEIGHT,
+    PROJECTED_WEIGHT_NO_SCOUT,
+    SCOUTED_WEIGHT,
+    TBA_WEIGHT,
     TBA_WEIGHT_NO_SCOUT,
     AllianceSlot,
     TeamRankingEntry,
     _min_max_normalize,
+    _simulate_final_standings,
     compute_rankings,
     generate_auto_pick,
 )
-from app.schemas.statbotics import StatboticsEPA, StatboticsQualRecord, StatboticsRecord, StatboticsTeamEvent
+from app.schemas.statbotics import (
+    StatboticsEPA,
+    StatboticsMatch,
+    StatboticsMatchAlliance,
+    StatboticsMatchAlliances,
+    StatboticsMatchPrediction,
+    StatboticsQualRecord,
+    StatboticsRecord,
+    StatboticsTeamEvent,
+)
 from app.schemas.tba import TBARanking, TBARankingRecord
 
 
@@ -22,6 +39,8 @@ def _entry(team_number: int, composite_score: float) -> TeamRankingEntry:
         scouted_avg_points=None,
         tba_qual_rank=None,
         tba_win_rate=0.5,
+        projected_final_rps=0.0,
+        projected_rank=0,
     )
 
 
@@ -152,10 +171,13 @@ async def test_compute_rankings_no_scouted_data_uses_redistributed_weights():
         "app.services.alliance_sim.tba.get_event_rankings", new_callable=AsyncMock
     ) as mock_tba, patch(
         "app.services.alliance_sim.get_scouted_averages", new_callable=AsyncMock
-    ) as mock_scouted:
+    ) as mock_scouted, patch(
+        "app.services.alliance_sim.statbotics.get_matches", new_callable=AsyncMock
+    ) as mock_matches:
         mock_statbotics.return_value = team_events
         mock_tba.return_value = tba_rankings
         mock_scouted.return_value = {}
+        mock_matches.return_value = []  # no matches -> all teams' projected RPs equal (0) -> normalize to 1.0
 
         rankings = await compute_rankings("2026midtr")
 
@@ -170,6 +192,7 @@ async def test_compute_rankings_no_scouted_data_uses_redistributed_weights():
         expected = (
             EPA_WEIGHT_NO_SCOUT * expected_epa_norm[team]
             + TBA_WEIGHT_NO_SCOUT * expected_win_rate[team]
+            + PROJECTED_WEIGHT_NO_SCOUT * 1.0
         )
         assert r.composite_score == expected
 
@@ -184,10 +207,13 @@ async def test_compute_rankings_blends_epa_scout_tba():
         "app.services.alliance_sim.tba.get_event_rankings", new_callable=AsyncMock
     ) as mock_tba, patch(
         "app.services.alliance_sim.get_scouted_averages", new_callable=AsyncMock
-    ) as mock_scouted:
+    ) as mock_scouted, patch(
+        "app.services.alliance_sim.statbotics.get_matches", new_callable=AsyncMock
+    ) as mock_matches:
         mock_statbotics.return_value = team_events
         mock_tba.return_value = tba_rankings
         mock_scouted.return_value = {1: 0.8}  # only team 1 has scouted data
+        mock_matches.return_value = []
 
         rankings = await compute_rankings("2026midtr")
 
@@ -195,12 +221,14 @@ async def test_compute_rankings_blends_epa_scout_tba():
     assert by_team[1].scouted_avg_points == 0.8
     assert by_team[2].scouted_avg_points is None
 
-    # team 1: full 60/25/15 blend
-    expected_team1 = 0.60 * 0.0 + 0.25 * 0.8 + 0.15 * 0.5
+    # team 1: full EPA/scouted/TBA/projected blend
+    expected_team1 = EPA_WEIGHT * 0.0 + SCOUTED_WEIGHT * 0.8 + TBA_WEIGHT * 0.5 + PROJECTED_WEIGHT * 1.0
     assert by_team[1].composite_score == expected_team1
 
-    # team 2: redistributed 80/20
-    expected_team2 = EPA_WEIGHT_NO_SCOUT * 1.0 + TBA_WEIGHT_NO_SCOUT * 0.5
+    # team 2: redistributed (no scouted data)
+    expected_team2 = (
+        EPA_WEIGHT_NO_SCOUT * 1.0 + TBA_WEIGHT_NO_SCOUT * 0.5 + PROJECTED_WEIGHT_NO_SCOUT * 1.0
+    )
     assert by_team[2].composite_score == expected_team2
 
 
@@ -222,13 +250,116 @@ async def test_compute_rankings_sorted_descending():
         "app.services.alliance_sim.tba.get_event_rankings", new_callable=AsyncMock
     ) as mock_tba, patch(
         "app.services.alliance_sim.get_scouted_averages", new_callable=AsyncMock
-    ) as mock_scouted:
+    ) as mock_scouted, patch(
+        "app.services.alliance_sim.statbotics.get_matches", new_callable=AsyncMock
+    ) as mock_matches:
         mock_statbotics.return_value = team_events
         mock_tba.return_value = tba_rankings
         mock_scouted.return_value = {}
+        mock_matches.return_value = []
 
         rankings = await compute_rankings("2026midtr")
 
     scores = [r.composite_score for r in rankings]
     assert scores == sorted(scores, reverse=True)
     assert rankings[0].team_number == 2
+
+
+# --- _simulate_final_standings ---------------------------------------------
+
+
+def _match(
+    key: str,
+    elim: bool,
+    red_teams: list[int],
+    blue_teams: list[int],
+    red_win_prob: float,
+    played: bool,
+    energized_rp: tuple[float, float] = (0.0, 0.0),
+    supercharged_rp: tuple[float, float] = (0.0, 0.0),
+    traversal_rp: tuple[float, float] = (0.0, 0.0),
+) -> StatboticsMatch:
+    return StatboticsMatch(
+        key=key,
+        elim=elim,
+        alliances=StatboticsMatchAlliances(
+            red=StatboticsMatchAlliance(team_keys=red_teams),
+            blue=StatboticsMatchAlliance(team_keys=blue_teams),
+        ),
+        pred=StatboticsMatchPrediction(
+            red_win_prob=red_win_prob,
+            red_energized_rp=energized_rp[0],
+            blue_energized_rp=energized_rp[1],
+            red_supercharged_rp=supercharged_rp[0],
+            blue_supercharged_rp=supercharged_rp[1],
+            red_traversal_rp=traversal_rp[0],
+            blue_traversal_rp=traversal_rp[1],
+        ),
+        result={"winner": "red"} if played else None,
+    )
+
+
+def test_simulate_final_standings_no_remaining_matches_is_deterministic():
+    # Nothing left to simulate -> mean RPs equal current RPs exactly, no
+    # randomness involved regardless of trial count.
+    matches = [
+        _match("qm1", elim=False, red_teams=[1], blue_teams=[2], red_win_prob=0.5, played=True),
+        _match("sf1m1", elim=True, red_teams=[1], blue_teams=[2], red_win_prob=0.9, played=False),
+    ]
+    current_rps = {1: 10.0, 2: 6.0, 3: 6.0}
+
+    mean_rps, modal_rank = _simulate_final_standings(matches, current_rps, trials=50)
+
+    assert mean_rps == current_rps
+    assert modal_rank[1] == 1
+    # 2 and 3 are tied on current_rps; Python's stable sort breaks the tie by
+    # insertion order every trial (no randomness fires with zero remaining
+    # matches), so this is deterministic, not just "either is fine".
+    assert modal_rank[2] == 2
+    assert modal_rank[3] == 3
+
+
+def test_simulate_final_standings_lopsided_match_converges_to_expected_winner():
+    # Team 1 is overwhelmingly favored in its one remaining match -- across
+    # 1000 trials it should win the vast majority of the time and its mean
+    # projected RP should sit close to the analytically expected value.
+    matches = [
+        _match(
+            "qm1", elim=False, red_teams=[1], blue_teams=[2], red_win_prob=0.98, played=False,
+            energized_rp=(0.9, 0.1),
+        ),
+    ]
+    current_rps = {1: 0.0, 2: 0.0}
+
+    mean_rps, modal_rank = _simulate_final_standings(matches, current_rps, trials=1000)
+
+    assert modal_rank[1] == 1  # team 1 should almost always finish ahead
+    assert modal_rank[2] == 2
+
+    expected_team1 = 2 * 0.98 + 0.9
+    expected_team2 = 2 * 0.02 + 0.1
+    assert mean_rps[1] == pytest.approx(expected_team1, abs=0.3)
+    assert mean_rps[2] == pytest.approx(expected_team2, abs=0.3)
+
+
+def test_simulate_final_standings_ignores_played_and_elim_matches():
+    matches = [
+        # Already-played qual match: must NOT contribute (result already reflected in current_rps).
+        _match("qm1", elim=False, red_teams=[1], blue_teams=[3], red_win_prob=0.5, played=True),
+        # Unplayed elim match: must NOT contribute (elim matches don't affect qual rank).
+        _match("sf1m1", elim=True, red_teams=[1], blue_teams=[2], red_win_prob=0.9, played=False),
+    ]
+    current_rps = {1: 10.0, 2: 10.0, 3: 10.0}
+
+    mean_rps, _ = _simulate_final_standings(matches, current_rps, trials=50)
+
+    assert mean_rps == current_rps  # no unplayed qual matches -> nothing to add
+
+
+def test_simulate_final_standings_ignores_teams_not_in_current_rps():
+    matches = [_match("qm1", elim=False, red_teams=[999], blue_teams=[2], red_win_prob=0.5, played=False)]
+    mean_rps, modal_rank = _simulate_final_standings(matches, {2: 5.0}, trials=20)
+
+    assert 999 not in mean_rps
+    assert 999 not in modal_rank
+    assert mean_rps[2] >= 5.0  # team 2 can only gain RP from its one remaining match

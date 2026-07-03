@@ -63,24 +63,99 @@ export function useAllianceSim(eventKey: string | null) {
     [eventKey],
   );
 
-  const reassignPick = useCallback(
-    (team: number, fromSeed: number, toSeed: number) => {
-      setState((s) => ({
-        ...s,
-        method: "user_edited",
-        alliances: s.alliances.map((slot) => {
-          if (slot.seed === fromSeed) {
-            return { ...slot, picks: slot.picks.filter((t) => t !== team) };
-          }
-          if (slot.seed === toSeed) {
-            return { ...slot, picks: [...slot.picks, team] };
-          }
-          return slot;
-        }),
-      }));
-    },
-    [],
-  );
+  // Removes `team` from whatever pick slot it currently occupies (on any
+  // alliance) before it's assigned elsewhere; a team can only ever be picked
+  // onto one alliance at a time.
+  function withoutTeamFromPicks(alliances: AllianceSlot[], team: number): AllianceSlot[] {
+    return alliances.map((slot) => ({ ...slot, picks: slot.picks.filter((t) => t !== team) }));
+  }
+
+  // Captains are just whichever team is picking first for that seed in this
+  // simulation — nothing stops a strategist from exploring "what if a
+  // different team captained this seed" here. Reassigning a captain always
+  // swaps with whatever the new captain displaces, so no alliance is ever
+  // left without one:
+  //  - newTeam was captain of another seed -> the two captains trade places.
+  //  - newTeam was a pick (on this or another seed) -> the old captain takes
+  //    over that exact pick slot.
+  //  - newTeam was unassigned -> the old captain simply becomes available.
+  const setCaptain = useCallback((seed: number, newTeam: number) => {
+    setState((s) => {
+      const current = s.alliances.find((slot) => slot.seed === seed);
+      const displaced = current?.captain;
+      if (displaced === undefined || displaced === newTeam) return s;
+
+      const newTeamCaptainOf = s.alliances.find((slot) => slot.captain === newTeam)?.seed;
+      const newTeamPickOf = s.alliances.find((slot) => slot.picks.includes(newTeam))?.seed;
+
+      const alliances = s.alliances.map((slot) => {
+        if (slot.seed === seed) {
+          const withNewCaptain = { ...slot, captain: newTeam };
+          return newTeamPickOf === seed
+            ? { ...withNewCaptain, picks: withNewCaptain.picks.map((t) => (t === newTeam ? displaced : t)) }
+            : withNewCaptain;
+        }
+        if (newTeamCaptainOf !== undefined && slot.seed === newTeamCaptainOf) {
+          return { ...slot, captain: displaced };
+        }
+        if (newTeamPickOf !== undefined && slot.seed === newTeamPickOf) {
+          return { ...slot, picks: slot.picks.map((t) => (t === newTeam ? displaced : t)) };
+        }
+        return slot;
+      });
+
+      return { ...s, method: "user_edited", alliances };
+    });
+  }, []);
+
+  // Manually reordering the ranked list is a separate edit surface from the
+  // alliance board — it doesn't retroactively change an already-generated
+  // board. Re-generating (or hand-editing the board) picks up the new order.
+  const moveRanking = useCallback((teamNumber: number, direction: "up" | "down") => {
+    setState((s) => {
+      const index = s.rankings.findIndex((r) => r.teamNumber === teamNumber);
+      const swapWith = direction === "up" ? index - 1 : index + 1;
+      if (index === -1 || swapWith < 0 || swapWith >= s.rankings.length) return s;
+
+      const rankings = [...s.rankings];
+      [rankings[index], rankings[swapWith]] = [rankings[swapWith], rankings[index]];
+
+      return { ...s, method: "user_edited", rankings };
+    });
+  }, []);
+
+  const addPick = useCallback((seed: number, team: number) => {
+    setState((s) => ({
+      ...s,
+      method: "user_edited",
+      alliances: withoutTeamFromPicks(s.alliances, team).map((slot) =>
+        slot.seed === seed ? { ...slot, picks: [...slot.picks, team] } : slot
+      ),
+    }));
+  }, []);
+
+  const removePick = useCallback((seed: number, team: number) => {
+    setState((s) => ({
+      ...s,
+      method: "user_edited",
+      alliances: s.alliances.map((slot) =>
+        slot.seed === seed ? { ...slot, picks: slot.picks.filter((t) => t !== team) } : slot
+      ),
+    }));
+  }, []);
+
+  const replacePick = useCallback((seed: number, oldTeam: number, newTeam: number) => {
+    if (oldTeam === newTeam) return;
+    setState((s) => ({
+      ...s,
+      method: "user_edited",
+      alliances: withoutTeamFromPicks(s.alliances, newTeam).map((slot) =>
+        slot.seed === seed
+          ? { ...slot, picks: slot.picks.map((t) => (t === oldTeam ? newTeam : t)) }
+          : slot
+      ),
+    }));
+  }, []);
 
   const save = useCallback(
     async (name: string) => {
@@ -109,5 +184,16 @@ export function useAllianceSim(eventKey: string | null) {
     [loadScenarios],
   );
 
-  return { ...state, generate, reassignPick, save, loadScenarios, removeScenario };
+  return {
+    ...state,
+    generate,
+    setCaptain,
+    moveRanking,
+    addPick,
+    removePick,
+    replacePick,
+    save,
+    loadScenarios,
+    removeScenario,
+  };
 }

@@ -16,6 +16,8 @@ interface RankingEntryRaw {
   scouted_avg_points: number | null;
   tba_qual_rank: number | null;
   tba_win_rate: number;
+  projected_final_rps: number;
+  projected_rank: number;
 }
 
 interface AllianceSlotRaw {
@@ -43,6 +45,8 @@ function toRankingEntry(raw: RankingEntryRaw): RankingEntry {
     scoutedAvgPoints: raw.scouted_avg_points,
     tbaQualRank: raw.tba_qual_rank,
     tbaWinRate: raw.tba_win_rate,
+    projectedFinalRps: raw.projected_final_rps,
+    projectedRank: raw.projected_rank,
   };
 }
 
@@ -116,6 +120,8 @@ export async function saveScenario(
         scouted_avg_points: r.scoutedAvgPoints,
         tba_qual_rank: r.tbaQualRank,
         tba_win_rate: r.tbaWinRate,
+        projected_final_rps: r.projectedFinalRps,
+        projected_rank: r.projectedRank,
       })),
       alliances: alliances.map((a) => ({ seed: a.seed, captain: a.captain, picks: a.picks })),
     }),

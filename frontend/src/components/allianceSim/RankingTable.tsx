@@ -3,6 +3,7 @@ import "./RankingTable.css";
 
 interface RankingTableProps {
   rankings: RankingEntry[];
+  onMove: (teamNumber: number, direction: "up" | "down") => void;
 }
 
 // Flag rows where our scouted average diverges sharply from Statbotics EPA —
@@ -17,31 +18,56 @@ function isDivergent(entry: RankingEntry): boolean {
   return relativeDiff >= DIVERGENCE_THRESHOLD;
 }
 
-export default function RankingTable({ rankings }: RankingTableProps) {
+export default function RankingTable({ rankings, onMove }: RankingTableProps) {
   return (
     <div className="ranking-table-wrap">
       <table className="ranking-table">
         <thead>
           <tr>
+            <th></th>
             <th>Rank</th>
             <th>Team</th>
             <th>Composite</th>
             <th>EPA</th>
             <th>Scouted Avg</th>
             <th>TBA Rank</th>
+            <th>Projected Rank</th>
             <th>TBA Win %</th>
+            <th>Projected Final RP</th>
           </tr>
         </thead>
         <tbody>
           {rankings.map((entry, index) => (
             <tr key={entry.teamNumber} className={isDivergent(entry) ? "divergent" : undefined}>
+              <td className="ranking-table-move">
+                <button
+                  type="button"
+                  className="ranking-table-move-btn"
+                  onClick={() => onMove(entry.teamNumber, "up")}
+                  disabled={index === 0}
+                  aria-label={`Move team ${entry.teamNumber} up`}
+                >
+                  ▲
+                </button>
+                <button
+                  type="button"
+                  className="ranking-table-move-btn"
+                  onClick={() => onMove(entry.teamNumber, "down")}
+                  disabled={index === rankings.length - 1}
+                  aria-label={`Move team ${entry.teamNumber} down`}
+                >
+                  ▼
+                </button>
+              </td>
               <td>{index + 1}</td>
               <td className="ranking-table-team">{entry.teamNumber}</td>
               <td>{entry.compositeScore.toFixed(3)}</td>
               <td>{entry.epaTotalPoints.toFixed(1)}</td>
               <td>{entry.scoutedAvgPoints !== null ? entry.scoutedAvgPoints.toFixed(1) : "—"}</td>
               <td>{entry.tbaQualRank ?? "—"}</td>
+              <td>{entry.projectedRank}</td>
               <td>{(entry.tbaWinRate * 100).toFixed(0)}%</td>
+              <td>{entry.projectedFinalRps.toFixed(1)}</td>
             </tr>
           ))}
         </tbody>

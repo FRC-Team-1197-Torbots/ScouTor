@@ -6,6 +6,8 @@ export interface RankingEntry {
   scoutedAvgPoints: number | null;
   tbaQualRank: number | null;
   tbaWinRate: number;
+  projectedFinalRps: number;
+  projectedRank: number;
 }
 
 export interface AllianceSlot {

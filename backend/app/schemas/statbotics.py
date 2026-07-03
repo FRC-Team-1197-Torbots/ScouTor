@@ -15,6 +15,7 @@ class StatboticsQualRecord(BaseModel):
     winrate: float
     rank: int | None = None
     num_teams: int | None = None
+    rps: float = 0.0
 
 
 class StatboticsRecord(BaseModel):
@@ -41,3 +42,30 @@ class StatboticsEvent(BaseModel):
     key: str
     epa: StatboticsEventEPAStats
     num_teams: int
+
+
+class StatboticsMatchAlliance(BaseModel):
+    team_keys: list[int]
+
+
+class StatboticsMatchAlliances(BaseModel):
+    red: StatboticsMatchAlliance
+    blue: StatboticsMatchAlliance
+
+
+class StatboticsMatchPrediction(BaseModel):
+    red_win_prob: float
+    red_energized_rp: float
+    blue_energized_rp: float
+    red_supercharged_rp: float
+    blue_supercharged_rp: float
+    red_traversal_rp: float
+    blue_traversal_rp: float
+
+
+class StatboticsMatch(BaseModel):
+    key: str
+    elim: bool
+    alliances: StatboticsMatchAlliances
+    pred: StatboticsMatchPrediction
+    result: dict | None = None

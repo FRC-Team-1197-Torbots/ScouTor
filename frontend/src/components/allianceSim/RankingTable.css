@@ -46,8 +46,31 @@
   font-size: 0.85rem;
 }
 
-@media (min-width: 768px) {
-  .ranking-table-wrap {
-    overflow-x: visible;
-  }
+.ranking-table-move {
+  display: flex;
+  gap: 0.25rem;
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+}
+
+.ranking-table tr.divergent .ranking-table-move {
+  background: #2c2211; /* opaque approximation of --surface under the divergent tint, so the sticky cell doesn't visually seam */
+}
+
+.ranking-table-move-btn {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0.1rem 0.4rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+
+.ranking-table-move-btn:disabled {
+  color: var(--dim);
+  cursor: not-allowed;
 }
