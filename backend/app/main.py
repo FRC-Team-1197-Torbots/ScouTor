@@ -2,8 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import Base, engine
-from app.models import alliance_simulation, pit_scouting_record, scouting_record  # noqa: F401 — registers tables with Base.metadata
-from app.routers import alliance_sim, events, matches, pit_scouting, scouting, teams
+from app.models import alliance_simulation, pit_scouting_record, scout, scouting_record  # noqa: F401 — registers tables with Base.metadata
+from app.routers import alliance_sim, events, matches, pit_scouting, scouting, scouts, teams
 
 app = FastAPI(
     title="ScouTor API",
@@ -24,6 +24,7 @@ Base.metadata.create_all(bind=engine)
 app.include_router(events.router, prefix="/api")
 app.include_router(scouting.router, prefix="/api")
 app.include_router(pit_scouting.router, prefix="/api")
+app.include_router(scouts.router, prefix="/api")
 app.include_router(teams.router, prefix="/api")
 app.include_router(matches.router, prefix="/api")
 app.include_router(alliance_sim.router, prefix="/api")

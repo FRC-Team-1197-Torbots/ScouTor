@@ -8,6 +8,10 @@
 - **Pit Scout** — visits team pits to collect robot capability data
 - **Lead Scout** — manages scout assignments and reviews data quality
 
+## Registering as a Scout
+
+The first time you use ScouTor, pick **+ Add yourself** from the Scout Name dropdown on either the match or pit scouting form and type your name once. After that, your name is in the list for every scout on the team, on any device, at any event — pick it from the dropdown instead of retyping it. Your device also remembers your last pick, so it's pre-filled next time (still editable, since phones/tablets get handed off between scouts). If the roster can't be reached (no connection), the field falls back to plain typing so you're never blocked from submitting real data — see ADR-0011.
+
 ## Filling Out a Match
 
 The scouting form has four tabs, in order:

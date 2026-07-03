@@ -3,6 +3,7 @@ import { useEvent } from "../../store/EventContext";
 import { useEventTeams } from "../../hooks/useEventTeams";
 import AllianceToggle from "./AllianceToggle";
 import TeamSelector from "./TeamSelector";
+import ScoutNamePicker from "./ScoutNamePicker";
 import "./PreMatch.css";
 
 interface PreMatchProps {
@@ -112,17 +113,7 @@ export default function PreMatch({
         </div>
       </div>
 
-      <label className="field-label">
-        Scout Name
-        <input
-          className="field-input"
-          type="text"
-          value={scoutName}
-          onChange={(e) => onChange("scoutName", e.target.value)}
-          placeholder="Your name"
-          autoComplete="name"
-        />
-      </label>
+      <ScoutNamePicker value={scoutName} onChange={(n) => onChange("scoutName", n)} />
     </div>
   );
 }

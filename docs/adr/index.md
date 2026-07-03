@@ -16,5 +16,6 @@ New ADRs are numbered sequentially. Add a row here when you add one — this ind
 | [0008](0008-team-scoring-timeline-and-persistence.md) | Scouting Persistence + Team Scoring-Over-Time Chart | 2026-07-02 | Accepted |
 | [0009](0009-auto-starting-position-field-map.md) | Auto Starting Position via Field Map | 2026-07-03 | Accepted |
 | [0010](0010-pit-scouting-photo-capture.md) | Pit Scouting Record Schema, Photo Capture, and Offline Sync | 2026-07-03 | Accepted |
+| [0011](0011-scout-registration.md) | Scout Registration and Name Dropdown | 2026-07-03 | Accepted |
 
 See [0000-template.md](0000-template.md) for the template used to write a new one.

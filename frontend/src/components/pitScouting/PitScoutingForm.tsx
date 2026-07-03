@@ -7,6 +7,7 @@ import { enqueue, markSynced } from "../../utils/pitScoutingQueue";
 import { submitPitRecord } from "../../api/pitScouting";
 import type { PitScoutingRecord } from "../../types/pitScouting";
 import PitPhotoCapture from "./PitPhotoCapture";
+import ScoutNamePicker from "../scouting/ScoutNamePicker";
 import "./PitScoutingForm.css";
 
 function makeBlankForm() {
@@ -26,7 +27,6 @@ export default function PitScoutingForm() {
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const teamSelectId = useId();
-  const scoutNameId = useId();
 
   function set<K extends keyof ReturnType<typeof makeBlankForm>>(
     key: K,
@@ -135,20 +135,7 @@ export default function PitScoutingForm() {
 
         <PitFields data={form.pit} onChange={(pit) => set("pit", pit)} />
 
-        <div className="field-group">
-          <label className="field-label" htmlFor={scoutNameId}>
-            Scout Name
-          </label>
-          <input
-            id={scoutNameId}
-            className="field-input"
-            type="text"
-            autoComplete="name"
-            placeholder="Your name"
-            value={form.scoutName}
-            onChange={(e) => set("scoutName", e.target.value)}
-          />
-        </div>
+        <ScoutNamePicker value={form.scoutName} onChange={(n) => set("scoutName", n)} />
       </div>
 
       <div className="psf-footer">
