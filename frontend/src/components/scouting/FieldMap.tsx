@@ -10,7 +10,14 @@ interface FieldMapProps {
   label: string;
   value: FieldPoint | null;
   onChange: (pos: FieldPoint | null) => void;
-  children: React.ReactNode; // season-specific diagram, drawn in the same 0-100 viewBox
+  // Width/height ratio of the diagram (e.g. a real field render's native
+  // aspect ratio). Defaults to a square. The rendered CSS box always
+  // matches this exactly (via the `aspectRatio` style below) so the SVG
+  // viewBox never gets letterboxed — letterboxing would throw off the
+  // pointer-to-fraction math, which assumes the element's bounding box IS
+  // the diagram with no padding.
+  aspectRatio?: number;
+  children: React.ReactNode; // season-specific diagram, drawn in the same viewBox
 }
 
 // Game-agnostic tap/drag point picker over an SVG diagram. The diagram
@@ -21,9 +28,11 @@ interface FieldMapProps {
 // keyboard-operable (only the Clear button is a real focusable control).
 // Acceptable for a first pass — this is optional descriptive data, not a
 // required field.
-export default function FieldMap({ label, value, onChange, children }: FieldMapProps) {
+export default function FieldMap({ label, value, onChange, aspectRatio = 1, children }: FieldMapProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const draggingRef = useRef(false);
+  const viewBoxWidth = aspectRatio * 100;
+  const viewBoxHeight = 100;
 
   function pointFromEvent(e: React.PointerEvent<SVGSVGElement>): FieldPoint {
     const rect = svgRef.current!.getBoundingClientRect();
@@ -65,7 +74,8 @@ export default function FieldMap({ label, value, onChange, children }: FieldMapP
       <svg
         ref={svgRef}
         className="field-map-surface"
-        viewBox="0 0 100 100"
+        style={{ aspectRatio }}
+        viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`}
         preserveAspectRatio="xMidYMid meet"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -75,9 +85,9 @@ export default function FieldMap({ label, value, onChange, children }: FieldMapP
         {value && (
           <circle
             className="field-map-marker"
-            cx={value.x * 100}
-            cy={value.y * 100}
-            r={3.5}
+            cx={value.x * viewBoxWidth}
+            cy={value.y * viewBoxHeight}
+            r={3}
           />
         )}
       </svg>

@@ -1,7 +1,5 @@
 import gameConfig from "../../../../config/games/2026.json";
 import Counter from "../../Counter";
-import FieldMap from "../../FieldMap";
-import FieldDiagram2026 from "./FieldDiagram2026";
 import type { Auto2026 } from "./types";
 import "../../Phase.css";
 
@@ -22,17 +20,6 @@ export default function PhaseAuto({ data, onChange, onLog }: PhaseAutoProps) {
   return (
     <div className="phase">
       <p className="phase-duration">{config.durationHint}</p>
-
-      <div className="phase-section">
-        <FieldMap
-          label={config.startingPosition.label}
-          value={data.startingPosition}
-          onChange={(pos) => set("startingPosition", pos)}
-        >
-          <FieldDiagram2026 />
-        </FieldMap>
-        <p className="phase-hint">{config.startingPosition.hint}</p>
-      </div>
 
       <div className="phase-section">
         <button

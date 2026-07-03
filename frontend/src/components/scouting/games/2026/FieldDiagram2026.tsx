@@ -1,26 +1,16 @@
-// Original schematic, not a licensed field render — see ADR-0009. Draws in
-// the same 0-100 viewBox as FieldMap's picker surface.
+import fieldImage from "./field.png";
+
+// Native pixel dimensions of field.png — the source of truth for the field's
+// aspect ratio. Exported so PreMatchExtra2026 can hand FieldMap the same
+// ratio, keeping the image (drawn here) and the picker surface (sized by
+// FieldMap) in exact agreement — otherwise the image would be stretched or
+// letterboxed relative to the tap/drag coordinate space.
+const FIELD_IMAGE_WIDTH = 600;
+const FIELD_IMAGE_HEIGHT = 315;
+export const FIELD_ASPECT_RATIO = FIELD_IMAGE_WIDTH / FIELD_IMAGE_HEIGHT;
+
+// Drawn in a viewBox sized `0 0 (FIELD_ASPECT_RATIO * 100) 100` by FieldMap.
 export default function FieldDiagram2026() {
-  return (
-    <g>
-      <rect x={4} y={30} width={46} height={40} fill="var(--alliance-red)" opacity={0.18} />
-      <rect x={50} y={30} width={46} height={40} fill="var(--alliance-blue)" opacity={0.18} />
-      <rect
-        x={4}
-        y={30}
-        width={92}
-        height={40}
-        fill="none"
-        stroke="var(--border)"
-        strokeWidth={0.75}
-      />
-      <line x1={50} y1={30} x2={50} y2={70} stroke="var(--border)" strokeWidth={0.75} />
-      <text x={10} y={38} fontSize={4} fill="var(--alliance-red-text)" opacity={0.7}>
-        RED
-      </text>
-      <text x={82} y={38} fontSize={4} fill="var(--alliance-blue-text)" opacity={0.7}>
-        BLUE
-      </text>
-    </g>
-  );
+  const width = FIELD_ASPECT_RATIO * 100;
+  return <image href={fieldImage} x={0} y={0} width={width} height={100} preserveAspectRatio="none" />;
 }

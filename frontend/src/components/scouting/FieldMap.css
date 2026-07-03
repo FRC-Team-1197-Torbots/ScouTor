@@ -36,10 +36,10 @@
 }
 
 .field-map-surface {
-  /* Square canvas matching the 0-100 viewBox exactly, so pointer math off
-     getBoundingClientRect() never has to account for letterboxing. */
+  /* aspect-ratio is set inline per-instance (matching the diagram's own
+     viewBox exactly) so pointer math off getBoundingClientRect() never has
+     to account for letterboxing. */
   width: 100%;
-  aspect-ratio: 1 / 1;
   background: var(--surface2);
   border: 1px solid var(--border);
   border-radius: 8px;

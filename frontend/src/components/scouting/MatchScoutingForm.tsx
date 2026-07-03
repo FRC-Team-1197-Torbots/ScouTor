@@ -15,6 +15,7 @@ import {
   PhaseAuto,
   PhaseTeleop,
   PhaseEndgame,
+  PreMatchExtra,
 } from "../../config/games/active";
 import { enqueue, markSynced } from "../../utils/scoutingQueue";
 import { submitMatchRecord } from "../../api/scouting";
@@ -341,15 +342,21 @@ export default function MatchScoutingForm() {
 
           <div className="msf-body">
             {formPhase === "pre" && (
-              <PreMatch
-                matchNumber={form.matchNumber}
-                teamNumber={form.teamNumber}
-                alliance={form.alliance}
-                alliancePosition={form.alliancePosition}
-                scoutName={form.scoutName}
-                scheduledAlliances={scheduledAlliances}
-                onChange={setTopLevel}
-              />
+              <>
+                <PreMatch
+                  matchNumber={form.matchNumber}
+                  teamNumber={form.teamNumber}
+                  alliance={form.alliance}
+                  alliancePosition={form.alliancePosition}
+                  scoutName={form.scoutName}
+                  scheduledAlliances={scheduledAlliances}
+                  onChange={setTopLevel}
+                />
+                <PreMatchExtra
+                  data={form.auto}
+                  onChange={(auto) => setForm((f) => ({ ...f, auto }))}
+                />
+              </>
             )}
             {formPhase === "auto" && (
               <PhaseAuto
