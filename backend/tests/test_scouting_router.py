@@ -83,6 +83,36 @@ async def test_submit_match_record_negative_fuel(client: AsyncClient):
     assert response.status_code == 422
 
 
+async def test_submit_match_record_starting_position_persists(client: AsyncClient):
+    from app.database import SessionLocal
+    from app.models.scouting_record import ScoutingRecord
+
+    record = {
+        **VALID_RECORD,
+        "auto": {**VALID_RECORD["auto"], "starting_position": {"x": 0.5, "y": 0.3}},
+    }
+    response = await client.post("/api/scouting/match", json=record)
+    assert response.status_code == 201
+    row_id = int(response.json()["id"])
+
+    db = SessionLocal()
+    try:
+        row = db.get(ScoutingRecord, row_id)
+        assert row is not None
+        assert row.game_data["auto"]["starting_position"] == {"x": 0.5, "y": 0.3}
+    finally:
+        db.close()
+
+
+async def test_submit_match_record_starting_position_out_of_bounds(client: AsyncClient):
+    bad = {
+        **VALID_RECORD,
+        "auto": {**VALID_RECORD["auto"], "starting_position": {"x": 1.5, "y": 0.3}},
+    }
+    response = await client.post("/api/scouting/match", json=bad)
+    assert response.status_code == 422
+
+
 async def test_submit_cv_pipeline_record(client: AsyncClient):
     cv_record = {**VALID_RECORD, "source": "cv_pipeline", "confidence": 0.87}
     response = await client.post("/api/scouting/match", json=cv_record)

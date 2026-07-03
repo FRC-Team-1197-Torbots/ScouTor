@@ -2,10 +2,16 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+class Position2026(BaseModel):
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+
+
 class Auto2026(BaseModel):
     mobility: bool = False
     fuel_scored: int = Field(default=0, ge=0)
     level1_climb: bool = False
+    starting_position: Position2026 | None = None
 
 
 class Teleop2026(BaseModel):

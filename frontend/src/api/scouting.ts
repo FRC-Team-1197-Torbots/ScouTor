@@ -24,6 +24,7 @@ function toSnakeCase(record: MatchScoutingRecord): object {
       mobility: record.auto.mobility,
       fuel_scored: record.auto.fuelScored,
       level1_climb: record.auto.level1Climb,
+      starting_position: record.auto.startingPosition,
     },
     teleop: {
       fuel_scored: record.teleop.fuelScored,

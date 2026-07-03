@@ -1,0 +1,56 @@
+.field-map {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.field-map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.field-map-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.field-map-clear {
+  height: 2rem;
+  padding: 0 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.field-map-clear:hover {
+  border-color: var(--dim);
+  color: var(--text);
+}
+
+.field-map-surface {
+  /* Square canvas matching the 0-100 viewBox exactly, so pointer math off
+     getBoundingClientRect() never has to account for letterboxing. */
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  touch-action: none;
+  cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.field-map-marker {
+  fill: var(--red);
+  stroke: var(--text);
+  stroke-width: 0.75;
+}

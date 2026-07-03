@@ -8,6 +8,10 @@
   },
   "auto": {
     "durationHint": "20 seconds — robots operate autonomously",
+    "startingPosition": {
+      "label": "Starting Position",
+      "hint": "Tap or drag on the field to mark where the robot lines up"
+    },
     "mobility": {
       "onLabel": "Left Starting Zone",
       "offLabel": "Did Not Leave"

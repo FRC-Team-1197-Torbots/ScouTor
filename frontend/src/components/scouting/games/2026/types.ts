@@ -1,9 +1,15 @@
 export type ClimbResult = "none" | "level2" | "level3" | "failed";
 
+export interface StartingPosition {
+  x: number; // 0-1 fraction of the field diagram width
+  y: number; // 0-1 fraction of the field diagram height
+}
+
 export interface Auto2026 {
   mobility: boolean;
   fuelScored: number;
   level1Climb: boolean;
+  startingPosition: StartingPosition | null;
 }
 
 export interface Teleop2026 {
