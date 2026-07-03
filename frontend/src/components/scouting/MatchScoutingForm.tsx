@@ -20,7 +20,7 @@ import { enqueue, markSynced } from "../../utils/scoutingQueue";
 import { submitMatchRecord } from "../../api/scouting";
 import { useEvent } from "../../store/EventContext";
 import { useMatch } from "../../hooks/useMatch";
-import { isCompleted, matchTeamNumbers, youtubeId } from "../../types/match";
+import { isCompleted, matchAllianceTeamNumbers, youtubeId } from "../../types/match";
 import { useMatchTimer } from "../../hooks/useMatchTimer";
 import type { TimerPhase } from "../../hooks/useMatchTimer";
 import type { VodControls } from "./MatchVodPlayer";
@@ -86,7 +86,15 @@ export default function MatchScoutingForm() {
     isCompleted: scheduledMatch ? isCompleted(scheduledMatch) : false,
     loading: matchLoading,
   };
-  const scheduledTeamNumbers = scheduledMatch ? matchTeamNumbers(scheduledMatch) : [];
+  // Ordered per-alliance rosters (driver-station order), or null if the
+  // schedule isn't known yet — lets PreMatch filter the team picker down
+  // to the chosen alliance and auto-derive driver-station position.
+  const scheduledAlliances = scheduledMatch?.alliances
+    ? {
+        red: matchAllianceTeamNumbers(scheduledMatch, "red"),
+        blue: matchAllianceTeamNumbers(scheduledMatch, "blue"),
+      }
+    : null;
   const vodControlsRef = useRef<VodControls | null>(null);
 
   // Timer — auto-advances form phase when a match phase begins
@@ -335,7 +343,7 @@ export default function MatchScoutingForm() {
                 alliance={form.alliance}
                 alliancePosition={form.alliancePosition}
                 scoutName={form.scoutName}
-                scheduledTeamNumbers={scheduledTeamNumbers}
+                scheduledAlliances={scheduledAlliances}
                 onChange={setTopLevel}
               />
             )}

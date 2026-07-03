@@ -32,10 +32,14 @@ export function youtubeId(match: FRCMatch): string | null {
   return match.videos.find((v) => v.type === "youtube")?.key ?? null;
 }
 
-// Team numbers for both alliances in this match, e.g. for restricting the
-// pre-match team picker to the teams actually scheduled to play.
-export function matchTeamNumbers(match: FRCMatch): number[] {
+// Team numbers for one alliance in this match, in driver-station order
+// (index 0 = position 1, etc — this is TBA's per-match team_keys order,
+// not the elimination-alliance seed/pick order). Used to restrict the
+// pre-match team picker to the teams actually scheduled to play, and to
+// derive alliance position once a team is picked.
+export function matchAllianceTeamNumbers(match: FRCMatch, alliance: "red" | "blue"): number[] {
   if (!match.alliances) return [];
-  const keys = [...match.alliances.red.teamKeys, ...match.alliances.blue.teamKeys];
-  return keys.map((k) => parseInt(k.replace("frc", ""), 10)).filter((n) => !isNaN(n));
+  return match.alliances[alliance].teamKeys
+    .map((k) => parseInt(k.replace("frc", ""), 10))
+    .filter((n) => !isNaN(n));
 }

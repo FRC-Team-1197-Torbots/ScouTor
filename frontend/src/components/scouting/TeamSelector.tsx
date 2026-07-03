@@ -1,19 +1,29 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FRCTeam } from "../../types/team";
+import type { Alliance } from "../../types/scouting";
 import "./TeamSelector.css";
 
 interface TeamSelectorProps {
   teams: FRCTeam[];
   loading: boolean;
   value: number;
+  alliance: Alliance;
   onChange: (teamNumber: number) => void;
 }
 
-export default function TeamSelector({ teams, loading, value, onChange }: TeamSelectorProps) {
+export default function TeamSelector({ teams, loading, value, alliance, onChange }: TeamSelectorProps) {
   const inputId = useId();
   const [query, setQuery] = useState(value ? String(value) : "");
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Keep the search text in sync when teamNumber is changed from outside
+  // this component (e.g. cleared by a parent because the alliance color
+  // changed) — otherwise a stale query keeps filtering the roster against
+  // a team number that no longer applies.
+  useEffect(() => {
+    setQuery(value ? String(value) : "");
+  }, [value]);
 
   const filtered = query.trim()
     ? teams.filter(
@@ -40,14 +50,18 @@ export default function TeamSelector({ teams, loading, value, onChange }: TeamSe
   const selectedTeam = teams.find((t) => t.teamNumber === value);
 
   return (
-    <div className="team-selector" ref={containerRef} onBlur={handleBlur}>
+    <div
+      className={`team-selector team-selector--${alliance}`}
+      ref={containerRef}
+      onBlur={handleBlur}
+    >
       <label className="field-label" htmlFor={inputId}>
         Team #
       </label>
       <div className="team-selector-input-wrap">
         <input
           id={inputId}
-          className="field-input"
+          className="field-input team-selector-input"
           type="text"
           inputMode="numeric"
           placeholder={loading ? "Loading teams…" : "Search team # or name"}

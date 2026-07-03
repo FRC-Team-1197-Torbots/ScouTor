@@ -4,12 +4,6 @@
   gap: 1.75rem;
 }
 
-.field-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
 .field-label {
   display: flex;
   flex-direction: column;

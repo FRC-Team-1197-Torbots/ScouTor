@@ -34,14 +34,14 @@
 }
 
 .alliance-btn--red.active {
-  background: #8B1A1A;
-  color: #FFD0D0;
+  background: var(--alliance-red);
+  color: var(--alliance-red-text);
 }
 
 .alliance-btn--blue.active {
-  background: #1A3A8B;
-  color: #D0DFFF;
+  background: var(--alliance-blue);
+  color: var(--alliance-blue-text);
 }
 
-.alliance-btn--red:not(.active):hover { background: #2A1010; }
-.alliance-btn--blue:not(.active):hover { background: #101828; }
+.alliance-btn--red:not(.active):hover { background: var(--alliance-red-hover); }
+.alliance-btn--blue:not(.active):hover { background: var(--alliance-blue-hover); }

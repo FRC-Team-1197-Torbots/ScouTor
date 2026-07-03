@@ -17,6 +17,15 @@
   --accent:     #B03A3A;
   --accent-glow: rgba(176, 58, 58, 0.35);
 
+  /* Alliance identity (red/blue alliance color-coding — distinct from the
+     --red brand accent above, which is used for generic focus/active UI) */
+  --alliance-red:        #8B1A1A;
+  --alliance-red-text:   #FFD0D0;
+  --alliance-red-hover:  #2A1010;
+  --alliance-blue:       #1A3A8B;
+  --alliance-blue-text:  #D0DFFF;
+  --alliance-blue-hover: #101828;
+
   /* Status / data */
   --sage:    #6A9B7E;
   --amber:   #D4921E;

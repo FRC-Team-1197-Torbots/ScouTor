@@ -18,6 +18,26 @@
   min-height: 1rem;
 }
 
+/* Color the team number by alliance so it's unmistakable at a glance which
+   side the scouted robot is on. */
+.team-selector--red .team-selector-input {
+  border-color: var(--alliance-red);
+  color: var(--alliance-red-text);
+}
+
+.team-selector--blue .team-selector-input {
+  border-color: var(--alliance-blue);
+  color: var(--alliance-blue-text);
+}
+
+.team-selector--red .team-selector-input:focus {
+  border-color: var(--alliance-red);
+}
+
+.team-selector--blue .team-selector-input:focus {
+  border-color: var(--alliance-blue);
+}
+
 .team-selector-dropdown {
   position: absolute;
   top: calc(100% + 2px);
@@ -49,11 +69,29 @@
   background: var(--red-deep);
 }
 
+.team-selector--red .team-selector-option:hover,
+.team-selector--red .team-selector-option.selected {
+  background: var(--alliance-red-hover);
+}
+
+.team-selector--blue .team-selector-option:hover,
+.team-selector--blue .team-selector-option.selected {
+  background: var(--alliance-blue-hover);
+}
+
 .team-option-number {
   font-size: 1rem;
   font-weight: 700;
   color: var(--text);
   min-width: 3rem;
+}
+
+.team-selector--red .team-option-number {
+  color: var(--alliance-red-text);
+}
+
+.team-selector--blue .team-option-number {
+  color: var(--alliance-blue-text);
 }
 
 .team-option-name {
