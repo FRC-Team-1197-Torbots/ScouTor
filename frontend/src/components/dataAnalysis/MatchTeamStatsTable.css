@@ -1,0 +1,54 @@
+.match-team-stats-table-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.match-team-stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.match-team-stats-table th,
+.match-team-stats-table td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.match-team-stats-table th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.match-team-stats-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.match-team-stats-alliance {
+  text-transform: capitalize;
+  font-weight: 600;
+}
+
+.match-team-stats-alliance--red {
+  color: var(--alliance-red-text);
+}
+
+.match-team-stats-alliance--blue {
+  color: var(--alliance-blue-text);
+}
+
+.match-team-stats-source {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.match-team-stats-source-muted {
+  color: var(--dim);
+}

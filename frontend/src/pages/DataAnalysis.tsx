@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useEvent } from "../store/EventContext";
 import { useTeamScoringTimeline } from "../hooks/useTeamScoringTimeline";
+import { useMatchScoutingOverlay } from "../hooks/useMatchScoutingOverlay";
 import TeamPicker from "../components/dataAnalysis/TeamPicker";
 import TeamScoringChart from "../components/dataAnalysis/TeamScoringChart";
+import MatchOverlayChart from "../components/dataAnalysis/MatchOverlayChart";
+import MatchTeamStatsTable from "../components/dataAnalysis/MatchTeamStatsTable";
 import "./DataAnalysis.css";
 
 export default function DataAnalysis() {
@@ -11,6 +14,12 @@ export default function DataAnalysis() {
   const { timeline, loading, error } = useTeamScoringTimeline(
     selectedEvent?.key ?? null,
     teamNumber,
+  );
+
+  const [matchNumber, setMatchNumber] = useState<number | null>(null);
+  const { overlay, loading: overlayLoading, error: overlayError } = useMatchScoutingOverlay(
+    selectedEvent?.key ?? null,
+    matchNumber,
   );
 
   if (!selectedEvent) {
@@ -45,6 +54,38 @@ export default function DataAnalysis() {
             {loading && <p className="data-analysis-status">Loading…</p>}
             {error && <div className="data-analysis-error">{error}</div>}
             {!loading && !error && timeline && <TeamScoringChart timeline={timeline} />}
+          </>
+        )}
+      </section>
+
+      <section className="data-analysis-section">
+        <h2>Match Analysis</h2>
+        <label className="data-analysis-match-label">
+          Match #
+          <input
+            className="data-analysis-match-input"
+            type="number"
+            min={1}
+            inputMode="numeric"
+            placeholder="1"
+            value={matchNumber ?? ""}
+            onChange={(e) => {
+              const n = parseInt(e.target.value, 10);
+              setMatchNumber(Number.isNaN(n) || n < 1 ? null : n);
+            }}
+          />
+        </label>
+
+        {matchNumber !== null && (
+          <>
+            {overlayLoading && <p className="data-analysis-status">Loading…</p>}
+            {overlayError && <div className="data-analysis-error">{overlayError}</div>}
+            {!overlayLoading && !overlayError && overlay && (
+              <>
+                <MatchOverlayChart overlay={overlay} />
+                <MatchTeamStatsTable teams={overlay.teams} />
+              </>
+            )}
           </>
         )}
       </section>

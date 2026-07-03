@@ -24,6 +24,27 @@ class TeamScoringTimeline:
     matches: list[MatchScoreSeries]
 
 
+@dataclass
+class TeamMatchScore:
+    team_number: int
+    alliance: str
+    alliance_position: int
+    source: str
+    confidence: float
+    points: list[tuple[float, float]]  # (timestamp, cumulative_score) knot points
+    final_score: float
+    auto: dict
+    teleop: dict
+    endgame: dict
+
+
+@dataclass
+class MatchScoutingOverlay:
+    event_key: str
+    match_number: int
+    teams: list[TeamMatchScore]
+
+
 def reconstruct_match_series(
     timeline: list[dict],
     scoring_config: dict,
@@ -121,3 +142,37 @@ def get_team_scoring_timeline(
         stddev_score=stddev.tolist(),
         matches=matches,
     )
+
+
+def get_match_scouting_overlay(
+    db: Session, event_key: str, match_number: int
+) -> MatchScoutingOverlay:
+    records = (
+        db.query(ScoutingRecord)
+        .filter(ScoutingRecord.event_key == event_key, ScoutingRecord.match_number == match_number)
+        .order_by(ScoutingRecord.alliance, ScoutingRecord.alliance_position)
+        .all()
+    )
+
+    match_duration = float(ActiveMatchDurationSeconds)
+
+    teams: list[TeamMatchScore] = []
+    for row in records:
+        timeline = row.game_data.get("timeline", [])
+        knots = reconstruct_match_series(timeline, ActiveScoringConfig, match_duration)
+        teams.append(
+            TeamMatchScore(
+                team_number=row.team_number,
+                alliance=row.alliance,
+                alliance_position=row.alliance_position,
+                source=row.source,
+                confidence=row.confidence,
+                points=knots,
+                final_score=knots[-1][1],
+                auto=row.game_data.get("auto", {}),
+                teleop=row.game_data.get("teleop", {}),
+                endgame=row.game_data.get("endgame", {}),
+            )
+        )
+
+    return MatchScoutingOverlay(event_key=event_key, match_number=match_number, teams=teams)

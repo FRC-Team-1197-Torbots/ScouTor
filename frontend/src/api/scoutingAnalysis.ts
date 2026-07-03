@@ -1,4 +1,5 @@
 import type { MatchScoreSeries, TeamScoringTimeline } from "../types/teamScoring";
+import type { MatchScoutingOverlay, TeamMatchScore } from "../types/matchOverlay";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "";
 
@@ -41,5 +42,58 @@ export async function fetchTeamScoringTimeline(
     meanScore: data.mean_score,
     stddevScore: data.stddev_score,
     matches: data.matches.map(toMatchScoreSeries),
+  };
+}
+
+interface TeamMatchScoreRaw {
+  team_number: number;
+  alliance: "red" | "blue";
+  alliance_position: number;
+  source: string;
+  confidence: number;
+  points: [number, number][];
+  final_score: number;
+  auto: Record<string, unknown>;
+  teleop: Record<string, unknown>;
+  endgame: Record<string, unknown>;
+}
+
+interface MatchScoutingOverlayRaw {
+  event_key: string;
+  match_number: number;
+  teams: TeamMatchScoreRaw[];
+}
+
+function toTeamMatchScore(raw: TeamMatchScoreRaw): TeamMatchScore {
+  return {
+    teamNumber: raw.team_number,
+    alliance: raw.alliance,
+    alliancePosition: raw.alliance_position,
+    source: raw.source,
+    confidence: raw.confidence,
+    points: raw.points,
+    finalScore: raw.final_score,
+    auto: raw.auto,
+    teleop: raw.teleop,
+    endgame: raw.endgame,
+  };
+}
+
+export async function fetchMatchScoutingOverlay(
+  eventKey: string,
+  matchNumber: number,
+): Promise<MatchScoutingOverlay> {
+  const params = new URLSearchParams({ event_key: eventKey });
+  const response = await fetch(
+    `${API_BASE}/api/scouting/match/${matchNumber}/overlay?${params}`,
+  );
+  if (!response.ok) {
+    throw new Error(`Failed to fetch match scouting overlay: ${response.status}`);
+  }
+  const data: MatchScoutingOverlayRaw = await response.json();
+  return {
+    eventKey: data.event_key,
+    matchNumber: data.match_number,
+    teams: data.teams.map(toTeamMatchScore),
   };
 }

@@ -5,6 +5,7 @@ from app.database import Base, engine, SessionLocal
 from app.models.scouting_record import ScoutingRecord
 from app.schemas.games.y2026_scoring import IncrementalEventConfig, StateEventConfig
 from app.services.scouting_analysis import (
+    get_match_scouting_overlay,
     get_team_scoring_timeline,
     reconstruct_match_series,
     resample_to_grid,
@@ -118,17 +119,26 @@ def clean_db():
     Base.metadata.drop_all(bind=engine)
 
 
-def _make_record(event_key, team_number, match_number, timeline):
+def _make_record(
+    event_key,
+    team_number,
+    match_number,
+    timeline,
+    alliance="red",
+    alliance_position=1,
+    source="human",
+    confidence=1.0,
+):
     return ScoutingRecord(
         event_key=event_key,
         match_number=match_number,
         team_number=team_number,
-        alliance="red",
-        alliance_position=1,
+        alliance=alliance,
+        alliance_position=alliance_position,
         scout_name="Test",
         timestamp="2026-03-15T10:00:00Z",
-        source="human",
-        confidence=1.0,
+        source=source,
+        confidence=confidence,
         season=2026,
         game_data={
             "auto": {}, "teleop": {}, "endgame": {}, "notes": "",
@@ -182,5 +192,92 @@ def test_get_team_scoring_timeline_scoped_to_event_and_team():
         result = get_team_scoring_timeline(db, "2026casd", 1197)
         assert result.match_count == 1
         assert result.mean_score[0] == 5.0
+    finally:
+        db.close()
+
+
+# --- get_match_scouting_overlay (DB-backed) -------------------------------
+
+
+def test_get_match_scouting_overlay_no_records_returns_empty():
+    db = SessionLocal()
+    try:
+        result = get_match_scouting_overlay(db, "2026casd", 9999)
+        assert result.event_key == "2026casd"
+        assert result.match_number == 9999
+        assert result.teams == []
+    finally:
+        db.close()
+
+
+def test_get_match_scouting_overlay_one_entry_per_scouted_team():
+    db = SessionLocal()
+    try:
+        db.add(_make_record(
+            "2026casd", 1197, 5,
+            [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 10}],
+            alliance="red", alliance_position=1,
+        ))
+        db.add(_make_record(
+            "2026casd", 254, 5,
+            [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 20}],
+            alliance="blue", alliance_position=1,
+        ))
+        db.commit()
+
+        result = get_match_scouting_overlay(db, "2026casd", 5)
+        assert len(result.teams) == 2
+        by_team = {t.team_number: t for t in result.teams}
+        assert by_team[1197].alliance == "red"
+        assert by_team[1197].final_score == 10.0
+        assert by_team[254].alliance == "blue"
+        assert by_team[254].final_score == 20.0
+    finally:
+        db.close()
+
+
+def test_get_match_scouting_overlay_scoped_to_event_and_match():
+    db = SessionLocal()
+    try:
+        db.add(_make_record("2026casd", 1197, 5, [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 5}]))
+        db.add(_make_record("2026casd", 1197, 6, [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 99}]))
+        db.add(_make_record("2026other", 1197, 5, [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 99}]))
+        db.commit()
+
+        result = get_match_scouting_overlay(db, "2026casd", 5)
+        assert len(result.teams) == 1
+        assert result.teams[0].final_score == 5.0
+    finally:
+        db.close()
+
+
+def test_get_match_scouting_overlay_duplicate_records_both_kept():
+    # Same team scouted twice for the same match (e.g. synced twice) --
+    # must surface both, not silently merge/overwrite one.
+    db = SessionLocal()
+    try:
+        db.add(_make_record("2026casd", 1197, 5, [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 5}]))
+        db.add(_make_record("2026casd", 1197, 5, [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 8}]))
+        db.commit()
+
+        result = get_match_scouting_overlay(db, "2026casd", 5)
+        assert len(result.teams) == 2
+        scores = sorted(t.final_score for t in result.teams)
+        assert scores == [5.0, 8.0]
+    finally:
+        db.close()
+
+
+def test_get_match_scouting_overlay_carries_source_and_confidence():
+    db = SessionLocal()
+    try:
+        db.add(_make_record(
+            "2026casd", 1197, 5, [], source="cv_pipeline", confidence=0.8,
+        ))
+        db.commit()
+
+        result = get_match_scouting_overlay(db, "2026casd", 5)
+        assert result.teams[0].source == "cv_pipeline"
+        assert result.teams[0].confidence == 0.8
     finally:
         db.close()

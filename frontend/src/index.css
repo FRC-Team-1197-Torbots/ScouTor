@@ -26,6 +26,12 @@
   --alliance-blue-text:  #D0DFFF;
   --alliance-blue-hover: #101828;
 
+  /* Alliance colors as chart line strokes — the badge tokens above are too
+     dark/low-contrast to read as line marks on --surface; validated with the
+     dataviz skill's palette checker (lightness band + contrast vs #1F1D1B). */
+  --alliance-red-line:  #E0524F;
+  --alliance-blue-line: #5B8DEF;
+
   /* Status / data */
   --sage:    #6A9B7E;
   --amber:   #D4921E;

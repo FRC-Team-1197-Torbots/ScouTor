@@ -49,3 +49,22 @@ class TeamScoringTimelineOut(BaseModel):
     mean_score: list[float]
     stddev_score: list[float]
     matches: list[MatchScoreSeriesOut]
+
+
+class TeamMatchScoreOut(BaseModel):
+    team_number: int
+    alliance: str
+    alliance_position: int
+    source: str
+    confidence: float
+    points: list[tuple[float, float]]
+    final_score: float
+    auto: dict
+    teleop: dict
+    endgame: dict
+
+
+class MatchScoutingOverlayOut(BaseModel):
+    event_key: str
+    match_number: int
+    teams: list[TeamMatchScoreOut]

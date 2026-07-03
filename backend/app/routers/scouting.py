@@ -5,8 +5,10 @@ from app.database import get_db
 from app.models.scouting_record import ScoutingRecord
 from app.schemas.scouting import (
     MatchScoreSeriesOut,
+    MatchScoutingOverlayOut,
     MatchScoutingRecord,
     MatchScoutingResponse,
+    TeamMatchScoreOut,
     TeamScoringTimelineOut,
 )
 from app.services import scouting_analysis
@@ -58,5 +60,31 @@ def get_team_scoring_timeline(
         matches=[
             MatchScoreSeriesOut(match_number=m.match_number, points=m.points)
             for m in result.matches
+        ],
+    )
+
+
+@router.get("/match/{match_number}/overlay", response_model=MatchScoutingOverlayOut)
+def get_match_scouting_overlay(
+    match_number: int, event_key: str, db: Session = Depends(get_db)
+) -> MatchScoutingOverlayOut:
+    result = scouting_analysis.get_match_scouting_overlay(db, event_key, match_number)
+    return MatchScoutingOverlayOut(
+        event_key=result.event_key,
+        match_number=result.match_number,
+        teams=[
+            TeamMatchScoreOut(
+                team_number=t.team_number,
+                alliance=t.alliance,
+                alliance_position=t.alliance_position,
+                source=t.source,
+                confidence=t.confidence,
+                points=t.points,
+                final_score=t.final_score,
+                auto=t.auto,
+                teleop=t.teleop,
+                endgame=t.endgame,
+            )
+            for t in result.teams
         ],
     )

@@ -246,3 +246,55 @@ async def test_scoring_timeline_scoped_to_event_and_team(client: AsyncClient):
         "/api/scouting/team/1197/scoring-timeline", params={"event_key": "2026casd"}
     )
     assert response.json()["match_count"] == 1
+
+
+# --- match overlay endpoint -------------------------------------------------
+
+
+async def test_match_overlay_empty_for_unscouted_match(client: AsyncClient):
+    response = await client.get(
+        "/api/scouting/match/9999/overlay", params={"event_key": "2026casd"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["event_key"] == "2026casd"
+    assert body["match_number"] == 9999
+    assert body["teams"] == []
+
+
+async def test_match_overlay_missing_event_key_422(client: AsyncClient):
+    response = await client.get("/api/scouting/match/5/overlay")
+    assert response.status_code == 422
+
+
+async def test_match_overlay_end_to_end_multiple_teams(client: AsyncClient):
+    red_team = {
+        **VALID_RECORD,
+        "team_number": 1197,
+        "alliance": "red",
+        "alliance_position": 1,
+        "timeline": [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 5}],
+    }
+    blue_team = {
+        **VALID_RECORD,
+        "team_number": 254,
+        "alliance": "blue",
+        "alliance_position": 1,
+        "timeline": [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 9}],
+    }
+    await client.post("/api/scouting/match", json=red_team)
+    await client.post("/api/scouting/match", json=blue_team)
+
+    response = await client.get(
+        "/api/scouting/match/5/overlay", params={"event_key": "2026casd"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["match_number"] == 5
+    assert len(body["teams"]) == 2
+
+    by_team = {t["team_number"]: t for t in body["teams"]}
+    assert by_team[1197]["alliance"] == "red"
+    assert by_team[1197]["final_score"] == pytest.approx(5.0)
+    assert by_team[254]["alliance"] == "blue"
+    assert by_team[254]["final_score"] == pytest.approx(9.0)
