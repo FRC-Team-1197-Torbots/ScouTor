@@ -10,6 +10,15 @@ const FIELD_IMAGE_WIDTH = 600;
 const FIELD_IMAGE_HEIGHT = 315;
 export const FIELD_ASPECT_RATIO = FIELD_IMAGE_WIDTH / FIELD_IMAGE_HEIGHT;
 
+// Real-world playing field dimensions (inches), standard FRC field size —
+// used to scale on-diagram markers (e.g. the starting-position robot
+// footprint) to true size rather than an arbitrary visual size.
+export const FIELD_WIDTH_INCHES = 651.25;
+export const FIELD_HEIGHT_INCHES = 315.5;
+
+// Max robot footprint at starting configuration, per the 2026 game manual.
+export const ROBOT_FOOTPRINT_INCHES = 27;
+
 // field.png shows the red alliance on the left half, blue on the right —
 // this is the one place that orientation fact is recorded, so FieldMap's
 // crop window can show a scout only their own alliance's side while

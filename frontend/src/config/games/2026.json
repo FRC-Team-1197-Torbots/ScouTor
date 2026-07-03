@@ -10,7 +10,7 @@
     "durationHint": "20 seconds — robots operate autonomously",
     "startingPosition": {
       "label": "Starting Position",
-      "hint": "Tap or drag on the field to mark where the robot lines up"
+      "hint": "Tap or drag on the field to mark where the robot lines up. Drag the small handle above the box to point the arrow toward the robot's intake (front) side."
     },
     "mobility": {
       "onLabel": "Left Starting Zone",

@@ -54,3 +54,15 @@
   stroke: var(--text);
   stroke-width: 0.75;
 }
+
+.field-map-marker-arrow {
+  fill: var(--text);
+}
+
+.field-map-rotate-handle {
+  cursor: grab;
+}
+
+circle.field-map-rotate-handle:not(.field-map-marker) {
+  fill: transparent;
+}

@@ -99,7 +99,7 @@ async def test_submit_match_record_starting_position_persists(client: AsyncClien
     try:
         row = db.get(ScoutingRecord, row_id)
         assert row is not None
-        assert row.game_data["auto"]["starting_position"] == {"x": 0.5, "y": 0.3}
+        assert row.game_data["auto"]["starting_position"] == {"x": 0.5, "y": 0.3, "rotation": 0}
     finally:
         db.close()
 

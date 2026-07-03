@@ -3,6 +3,7 @@ export type ClimbResult = "none" | "level2" | "level3" | "failed";
 export interface StartingPosition {
   x: number; // 0-1 fraction of the field diagram width
   y: number; // 0-1 fraction of the field diagram height
+  rotation: number; // degrees, 0-360 clockwise from "up" — direction the robot's front (intake) faces
 }
 
 export interface Auto2026 {

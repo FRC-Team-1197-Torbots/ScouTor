@@ -2,7 +2,13 @@ import { useEffect } from "react";
 import type { Alliance } from "../../../../types/scouting";
 import gameConfig from "../../../../config/games/2026.json";
 import FieldMap from "../../FieldMap";
-import FieldDiagram2026, { ALLIANCE_CROP, FIELD_ASPECT_RATIO } from "./FieldDiagram2026";
+import FieldDiagram2026, {
+  ALLIANCE_CROP,
+  FIELD_ASPECT_RATIO,
+  FIELD_WIDTH_INCHES,
+  FIELD_HEIGHT_INCHES,
+  ROBOT_FOOTPRINT_INCHES,
+} from "./FieldDiagram2026";
 import type { Auto2026 } from "./types";
 import "../../Phase.css";
 
@@ -18,6 +24,13 @@ interface PreMatchExtraProps {
 // match starts) but that belong to the Auto2026 payload — currently just
 // starting position. Kept separate from PhaseAuto so PreMatch.tsx itself
 // stays capability-generic per ADR-0003.
+// Robot footprint, expressed as a fraction of the full field's width/height
+// so FieldMap can size the marker without knowing about real-world units.
+const ROBOT_MARKER_SIZE = {
+  width: ROBOT_FOOTPRINT_INCHES / FIELD_WIDTH_INCHES,
+  height: ROBOT_FOOTPRINT_INCHES / FIELD_HEIGHT_INCHES,
+};
+
 export default function PreMatchExtra2026({ data, alliance, onChange }: PreMatchExtraProps) {
   const crop = ALLIANCE_CROP[alliance];
 
@@ -44,6 +57,7 @@ export default function PreMatchExtra2026({ data, alliance, onChange }: PreMatch
         aspectRatio={FIELD_ASPECT_RATIO}
         crop={crop}
         markerColor={alliance === "red" ? "var(--alliance-red)" : "var(--alliance-blue)"}
+        markerSize={ROBOT_MARKER_SIZE}
       >
         <FieldDiagram2026 />
       </FieldMap>

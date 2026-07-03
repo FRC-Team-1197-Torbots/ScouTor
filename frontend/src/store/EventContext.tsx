@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useCallback } from "react";
 import type { ReactNode } from "react";
 import type { FRCEvent } from "../types/event";
 import { fetchEventsByYear } from "../api/events";
+import { findClosestEvent } from "../utils/events";
 
 interface EventContextValue {
   selectedEvent: FRCEvent | null;
@@ -26,6 +27,9 @@ export function EventProvider({ children }: { children: ReactNode }) {
     try {
       const data = await fetchEventsByYear(year);
       setEvents(data);
+      // Default to the event closest to today, but never override a
+      // selection the user already made (e.g. by browsing another year).
+      setSelectedEvent((current) => current ?? findClosestEvent(data));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load events");
     } finally {
