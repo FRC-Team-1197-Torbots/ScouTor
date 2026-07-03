@@ -1,0 +1,62 @@
+.team-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.team-picker-search {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.team-picker-status {
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding: 0.25rem 0;
+}
+
+.team-picker-status--error {
+  color: var(--rose);
+}
+
+.team-picker-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.team-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.4rem 0.75rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.team-picker-item.active {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.team-picker-number {
+  font-weight: 700;
+}
+
+.team-picker-nickname {
+  color: var(--muted);
+  font-size: 0.8rem;
+}

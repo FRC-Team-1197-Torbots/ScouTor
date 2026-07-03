@@ -1,0 +1,186 @@
+import numpy as np
+import pytest
+
+from app.database import Base, engine, SessionLocal
+from app.models.scouting_record import ScoutingRecord
+from app.schemas.games.y2026_scoring import IncrementalEventConfig, StateEventConfig
+from app.services.scouting_analysis import (
+    get_team_scoring_timeline,
+    reconstruct_match_series,
+    resample_to_grid,
+)
+
+SCORING_CONFIG = {
+    "fuel": IncrementalEventConfig(points_per_unit=1.0),
+    "mobility": StateEventConfig(points_by_value={"on": 0.0, "off": 0.0}),
+    "level1_climb": StateEventConfig(points_by_value={"on": 15.0, "off": 0.0}),
+    "climb": StateEventConfig(
+        points_by_value={"none": 0.0, "level2": 20.0, "level3": 30.0, "failed": 0.0}
+    ),
+}
+MATCH_DURATION = 160.0
+
+
+def _event(type_: str, timestamp: float, value) -> dict:
+    return {"type": type_, "timestamp": timestamp, "phase": "auto", "value": value}
+
+
+# --- reconstruct_match_series ---------------------------------------------
+
+
+def test_incremental_fuel_events_sum_with_sign():
+    timeline = [
+        _event("fuel", 5.0, 1),
+        _event("fuel", 8.0, 1),
+        _event("fuel", 12.0, -1),  # scout decrements a miscounted fuel
+    ]
+    knots = reconstruct_match_series(timeline, SCORING_CONFIG, MATCH_DURATION)
+    assert knots[-1] == (MATCH_DURATION, 1.0)
+
+
+def test_state_event_on_then_off_correction_nets_to_zero_mobility():
+    # mobility has no point value in config -- both intermediate and final should be 0
+    timeline = [_event("mobility", 3.0, "on"), _event("mobility", 5.0, "off")]
+    knots = reconstruct_match_series(timeline, SCORING_CONFIG, MATCH_DURATION)
+    scores = [s for _, s in knots]
+    assert all(s == 0.0 for s in scores)
+
+
+def test_state_event_on_then_off_correction_nets_to_zero_level1_climb():
+    # level1_climb IS worth points -- the literal correctness case the ADR calls out.
+    timeline = [_event("level1_climb", 3.0, "on"), _event("level1_climb", 5.0, "off")]
+    knots = reconstruct_match_series(timeline, SCORING_CONFIG, MATCH_DURATION)
+
+    # (0,0) -> "on" jumps to +15 -> "off" drops back to 0, never double-counted to +30/+15,+15
+    assert knots[0] == (0.0, 0.0)
+    assert knots[1] == (3.0, 15.0)
+    assert knots[2] == (5.0, 0.0)
+    assert knots[-1][1] == 0.0  # final net score after the correction
+
+
+def test_two_different_state_types_tracked_independently():
+    timeline = [
+        _event("mobility", 1.0, "on"),
+        _event("level1_climb", 2.0, "on"),  # +15
+        _event("mobility", 3.0, "off"),  # mobility net 0, must not touch level1_climb's +15
+    ]
+    knots = reconstruct_match_series(timeline, SCORING_CONFIG, MATCH_DURATION)
+    assert knots[-1][1] == 15.0
+
+
+def test_climb_state_transitions_four_way():
+    timeline = [
+        _event("climb", 140.0, "level2"),  # +20
+        _event("climb", 145.0, "level3"),  # scout upgrades: +30 total, delta +10
+        _event("climb", 150.0, "failed"),  # misclick correction: 0 total, delta -30
+    ]
+    knots = reconstruct_match_series(timeline, SCORING_CONFIG, MATCH_DURATION)
+    scores = [s for _, s in knots]
+    # (0,0) -> level2 (+20) -> level3 (+10, total 30) -> failed (-30, total 0) -> pinned final knot
+    assert scores == [0.0, 20.0, 30.0, 0.0, 0.0]
+    assert knots[-1][0] == MATCH_DURATION
+
+
+def test_unknown_event_type_ignored_not_crashed():
+    timeline = [_event("some_future_event_type", 10.0, "on"), _event("fuel", 20.0, 1)]
+    knots = reconstruct_match_series(timeline, SCORING_CONFIG, MATCH_DURATION)
+    assert knots[-1] == (MATCH_DURATION, 1.0)
+
+
+def test_knots_pinned_to_match_duration():
+    timeline = [_event("fuel", 10.0, 1)]
+    knots = reconstruct_match_series(timeline, SCORING_CONFIG, MATCH_DURATION)
+    assert knots[-1][0] == MATCH_DURATION
+
+
+def test_empty_timeline_yields_flat_zero_knots():
+    knots = reconstruct_match_series([], SCORING_CONFIG, MATCH_DURATION)
+    assert knots == [(0.0, 0.0), (MATCH_DURATION, 0.0)]
+
+
+# --- resample_to_grid ------------------------------------------------------
+
+
+def test_resample_to_grid_forward_fills_step_function():
+    knots = [(0.0, 0.0), (5.0, 10.0), (12.0, 25.0)]
+    grid = np.array([0.0, 4.0, 5.0, 6.0, 11.9, 12.0, 20.0])
+    result = resample_to_grid(knots, grid)
+    assert result.tolist() == [0.0, 0.0, 10.0, 10.0, 10.0, 25.0, 25.0]
+
+
+# --- get_team_scoring_timeline (DB-backed) --------------------------------
+
+
+@pytest.fixture(autouse=True)
+def clean_db():
+    Base.metadata.create_all(bind=engine)
+    yield
+    Base.metadata.drop_all(bind=engine)
+
+
+def _make_record(event_key, team_number, match_number, timeline):
+    return ScoutingRecord(
+        event_key=event_key,
+        match_number=match_number,
+        team_number=team_number,
+        alliance="red",
+        alliance_position=1,
+        scout_name="Test",
+        timestamp="2026-03-15T10:00:00Z",
+        source="human",
+        confidence=1.0,
+        season=2026,
+        game_data={
+            "auto": {}, "teleop": {}, "endgame": {}, "notes": "",
+            "timeline": timeline, "match_started_at": None,
+        },
+    )
+
+
+def test_get_team_scoring_timeline_no_records_returns_empty():
+    db = SessionLocal()
+    try:
+        result = get_team_scoring_timeline(db, "2026casd", 9999)
+        assert result.match_count == 0
+        assert result.time_grid == []
+        assert result.mean_score == []
+        assert result.stddev_score == []
+        assert result.matches == []
+    finally:
+        db.close()
+
+
+def test_get_team_scoring_timeline_mean_and_stddev():
+    db = SessionLocal()
+    try:
+        # Match 1: flat 10 points scored at t=0 (constant 10 across the whole grid)
+        db.add(_make_record("2026casd", 1197, 1, [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 10}]))
+        # Match 2: flat 20 points scored at t=0
+        db.add(_make_record("2026casd", 1197, 2, [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 20}]))
+        db.commit()
+
+        result = get_team_scoring_timeline(db, "2026casd", 1197)
+
+        assert result.match_count == 2
+        assert len(result.matches) == 2
+        # Both matches score their full total immediately at t=0 and hold flat --
+        # mean should be 15 and stddev 5 at every grid point.
+        assert all(abs(m - 15.0) < 1e-9 for m in result.mean_score)
+        assert all(abs(s - 5.0) < 1e-9 for s in result.stddev_score)
+    finally:
+        db.close()
+
+
+def test_get_team_scoring_timeline_scoped_to_event_and_team():
+    db = SessionLocal()
+    try:
+        db.add(_make_record("2026casd", 1197, 1, [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 5}]))
+        db.add(_make_record("2026other", 1197, 1, [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 99}]))
+        db.add(_make_record("2026casd", 254, 1, [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 99}]))
+        db.commit()
+
+        result = get_team_scoring_timeline(db, "2026casd", 1197)
+        assert result.match_count == 1
+        assert result.mean_score[0] == 5.0
+    finally:
+        db.close()

@@ -19,7 +19,8 @@
     "level1Climb": {
       "onLabel": "Level 1 Climb (15 pts)",
       "offLabel": "No Auto Climb",
-      "hint": "Max 2 robots per alliance"
+      "hint": "Max 2 robots per alliance",
+      "points": 15
     }
   },
   "teleop": {

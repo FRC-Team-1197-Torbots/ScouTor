@@ -1,6 +1,15 @@
 import pytest
 from httpx import AsyncClient, ASGITransport
+from app.database import Base, engine
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def clean_db():
+    Base.metadata.create_all(bind=engine)
+    yield
+    Base.metadata.drop_all(bind=engine)
+
 
 VALID_RECORD = {
     "event_key": "2026casd",
@@ -125,3 +134,85 @@ async def test_submit_record_negative_timeline_timestamp(client: AsyncClient):
     }
     response = await client.post("/api/scouting/match", json=bad)
     assert response.status_code == 422
+
+
+# --- persistence + scoring-timeline endpoint -------------------------------
+
+
+async def test_submit_match_record_persists_row(client: AsyncClient):
+    from app.database import SessionLocal
+    from app.models.scouting_record import ScoutingRecord
+
+    response = await client.post("/api/scouting/match", json=VALID_RECORD)
+    row_id = int(response.json()["id"])
+
+    db = SessionLocal()
+    try:
+        row = db.get(ScoutingRecord, row_id)
+        assert row is not None
+        assert row.event_key == "2026casd"
+        assert row.team_number == 1197
+        assert row.game_data["auto"]["fuel_scored"] == 3
+    finally:
+        db.close()
+
+
+async def test_scoring_timeline_empty_for_unseen_team(client: AsyncClient):
+    response = await client.get(
+        "/api/scouting/team/9999/scoring-timeline", params={"event_key": "2026casd"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["match_count"] == 0
+    assert body["time_grid"] == []
+    assert body["matches"] == []
+
+
+async def test_scoring_timeline_missing_event_key_422(client: AsyncClient):
+    response = await client.get("/api/scouting/team/1197/scoring-timeline")
+    assert response.status_code == 422
+
+
+async def test_scoring_timeline_end_to_end_two_matches(client: AsyncClient):
+    record1 = {
+        **VALID_RECORD,
+        "match_number": 1,
+        "timeline": [{"type": "fuel", "timestamp": 0.0, "phase": "auto", "value": 4}],
+    }
+    record2 = {
+        **VALID_RECORD,
+        "match_number": 2,
+        "timeline": [
+            {"type": "level1_climb", "timestamp": 5.0, "phase": "auto", "value": "on"},
+            {"type": "level1_climb", "timestamp": 7.0, "phase": "auto", "value": "off"},
+            {"type": "fuel", "timestamp": 10.0, "phase": "auto", "value": 2},
+        ],
+    }
+    await client.post("/api/scouting/match", json=record1)
+    await client.post("/api/scouting/match", json=record2)
+
+    response = await client.get(
+        "/api/scouting/team/1197/scoring-timeline", params={"event_key": "2026casd"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["match_count"] == 2
+    assert len(body["matches"]) == 2
+    assert len(body["time_grid"]) == len(body["mean_score"]) == len(body["stddev_score"])
+
+    # match1 ends at 4, match2's level1_climb correction nets to 0 leaving only its
+    # fuel event (+2) -- mean at the end of the match should be (4 + 2) / 2 = 3.0
+    assert body["mean_score"][-1] == pytest.approx(3.0)
+
+
+async def test_scoring_timeline_scoped_to_event_and_team(client: AsyncClient):
+    same_team_other_event = {**VALID_RECORD, "event_key": "2026other"}
+    other_team_same_event = {**VALID_RECORD, "team_number": 254}
+    await client.post("/api/scouting/match", json=VALID_RECORD)
+    await client.post("/api/scouting/match", json=same_team_other_event)
+    await client.post("/api/scouting/match", json=other_team_same_event)
+
+    response = await client.get(
+        "/api/scouting/team/1197/scoring-timeline", params={"event_key": "2026casd"}
+    )
+    assert response.json()["match_count"] == 1

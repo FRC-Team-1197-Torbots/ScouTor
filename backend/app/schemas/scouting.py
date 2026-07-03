@@ -34,3 +34,18 @@ class MatchScoutingResponse(BaseModel):
     id: str
     queued: bool = True
     message: str = "Record received"
+
+
+class MatchScoreSeriesOut(BaseModel):
+    match_number: int
+    points: list[tuple[float, float]]
+
+
+class TeamScoringTimelineOut(BaseModel):
+    team_number: int
+    event_key: str
+    match_count: int
+    time_grid: list[float]
+    mean_score: list[float]
+    stddev_score: list[float]
+    matches: list[MatchScoreSeriesOut]

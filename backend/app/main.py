@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import Base, engine
-from app.models import alliance_simulation  # noqa: F401 — registers table with Base.metadata
+from app.models import alliance_simulation, scouting_record  # noqa: F401 — registers tables with Base.metadata
 from app.routers import alliance_sim, events, matches, scouting, teams
 
 app = FastAPI(

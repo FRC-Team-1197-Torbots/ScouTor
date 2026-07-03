@@ -1,13 +1,62 @@
-import uuid
-from fastapi import APIRouter
-from app.schemas.scouting import MatchScoutingRecord, MatchScoutingResponse
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models.scouting_record import ScoutingRecord
+from app.schemas.scouting import (
+    MatchScoreSeriesOut,
+    MatchScoutingRecord,
+    MatchScoutingResponse,
+    TeamScoringTimelineOut,
+)
+from app.services import scouting_analysis
 
 router = APIRouter(prefix="/scouting", tags=["scouting"])
 
 
 @router.post("/match", response_model=MatchScoutingResponse, status_code=201)
-async def submit_match_record(record: MatchScoutingRecord) -> MatchScoutingResponse:
-    """Accept a scouted match record from a scout form or CV pipeline."""
-    record_id = str(uuid.uuid4())
-    # TODO: persist to database once SQLAlchemy models are added
-    return MatchScoutingResponse(id=record_id)
+def submit_match_record(record: MatchScoutingRecord, db: Session = Depends(get_db)) -> MatchScoutingResponse:
+    """Accept a scouted match record from a scout form or CV pipeline and persist it."""
+    row = ScoutingRecord(
+        event_key=record.event_key,
+        match_number=record.match_number,
+        team_number=record.team_number,
+        alliance=record.alliance,
+        alliance_position=record.alliance_position,
+        scout_name=record.scout_name,
+        timestamp=record.timestamp,
+        source=record.source,
+        confidence=record.confidence,
+        season=record.season,
+        game_data={
+            "auto": record.auto.model_dump(),
+            "teleop": record.teleop.model_dump(),
+            "endgame": record.endgame.model_dump(),
+            "notes": record.notes,
+            "timeline": [e.model_dump() for e in record.timeline],
+            "match_started_at": record.match_started_at,
+        },
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return MatchScoutingResponse(id=str(row.id))
+
+
+@router.get("/team/{team_number}/scoring-timeline", response_model=TeamScoringTimelineOut)
+def get_team_scoring_timeline(
+    team_number: int, event_key: str, db: Session = Depends(get_db)
+) -> TeamScoringTimelineOut:
+    result = scouting_analysis.get_team_scoring_timeline(db, event_key, team_number)
+    return TeamScoringTimelineOut(
+        team_number=result.team_number,
+        event_key=result.event_key,
+        match_count=result.match_count,
+        time_grid=result.time_grid,
+        mean_score=result.mean_score,
+        stddev_score=result.stddev_score,
+        matches=[
+            MatchScoreSeriesOut(match_number=m.match_number, points=m.points)
+            for m in result.matches
+        ],
+    )
