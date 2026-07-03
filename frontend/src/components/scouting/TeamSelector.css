@@ -2,20 +2,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  position: relative;
 }
 
-.team-selector-input-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.team-selector-nickname {
-  font-size: 0.8rem;
-  color: var(--muted);
-  padding-left: 0.25rem;
-  min-height: 1rem;
+.team-selector-input {
+  cursor: pointer;
 }
 
 /* Color the team number by alliance so it's unmistakable at a glance which
@@ -36,68 +26,4 @@
 
 .team-selector--blue .team-selector-input:focus {
   border-color: var(--alliance-blue);
-}
-
-.team-selector-dropdown {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
-  right: 0;
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  list-style: none;
-  margin: 0;
-  padding: 0.25rem 0;
-  max-height: 16rem;
-  overflow-y: auto;
-  z-index: 100;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-}
-
-.team-selector-option {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.65rem 1rem;
-  cursor: pointer;
-  transition: background 0.1s;
-}
-
-.team-selector-option:hover,
-.team-selector-option.selected {
-  background: var(--red-deep);
-}
-
-.team-selector--red .team-selector-option:hover,
-.team-selector--red .team-selector-option.selected {
-  background: var(--alliance-red-hover);
-}
-
-.team-selector--blue .team-selector-option:hover,
-.team-selector--blue .team-selector-option.selected {
-  background: var(--alliance-blue-hover);
-}
-
-.team-option-number {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text);
-  min-width: 3rem;
-}
-
-.team-selector--red .team-option-number {
-  color: var(--alliance-red-text);
-}
-
-.team-selector--blue .team-option-number {
-  color: var(--alliance-blue-text);
-}
-
-.team-option-name {
-  font-size: 0.9rem;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

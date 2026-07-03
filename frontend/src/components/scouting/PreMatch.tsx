@@ -98,7 +98,7 @@ export default function PreMatch({
 
       <div className="field-group">
         <span className="field-label-text">Alliance Position</span>
-        <div className="position-buttons">
+        <div className={`position-buttons position-buttons--${alliance}`}>
           {([1, 2, 3] as AlliancePosition[]).map((pos) => (
             <button
               key={pos}

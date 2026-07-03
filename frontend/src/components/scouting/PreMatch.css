@@ -64,8 +64,14 @@
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 
-.position-btn.active {
-  background: var(--red-deep);
-  border-color: var(--red);
-  color: var(--text);
+.position-buttons--red .position-btn.active {
+  background: var(--alliance-red-hover);
+  border-color: var(--alliance-red);
+  color: var(--alliance-red-text);
+}
+
+.position-buttons--blue .position-btn.active {
+  background: var(--alliance-blue-hover);
+  border-color: var(--alliance-blue);
+  color: var(--alliance-blue-text);
 }
