@@ -1,4 +1,6 @@
 import type { FRCEvent } from "../types/event";
+import type { FRCMatch } from "../types/match";
+import { toFRCMatch } from "./matches";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "";
 
@@ -33,4 +35,19 @@ export async function fetchEventsByYear(year: number): Promise<FRCEvent[]> {
     stateProv: ev.state_prov ?? null,
     eventType: ev.event_type ?? null,
   }));
+}
+
+export async function fetchTeamMatches(
+  year: number,
+  eventKey: string,
+  teamNumber: number,
+): Promise<FRCMatch[]> {
+  const response = await fetch(
+    `${API_BASE}/api/events/${year}/${eventKey}/teams/${teamNumber}/matches`,
+  );
+  if (!response.ok) {
+    throw new Error(`Failed to fetch team matches: ${response.status}`);
+  }
+  const data = await response.json();
+  return data.map(toFRCMatch);
 }

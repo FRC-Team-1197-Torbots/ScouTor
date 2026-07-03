@@ -22,3 +22,4 @@ class PitScoutingRecordOut(BaseModel):
     team_number: int
     photo_status: str
     photo_url: str | None = None
+    pit: dict | None = None

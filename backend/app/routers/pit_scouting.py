@@ -20,6 +20,7 @@ def _to_out(row: PitScoutingRecord) -> PitScoutingRecordOut:
         team_number=row.team_number,
         photo_status=row.photo_status,
         photo_url=f"/api/pit/records/{row.id}/photo" if row.photo_status == "captured" else None,
+        pit=row.game_data,
     )
 
 

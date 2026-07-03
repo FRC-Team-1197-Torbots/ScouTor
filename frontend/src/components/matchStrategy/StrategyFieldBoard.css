@@ -1,0 +1,36 @@
+.strategy-field-board-surface {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.strategy-field-board-marker {
+  stroke: var(--text);
+  stroke-width: 0.5;
+  cursor: grab;
+}
+
+.strategy-field-board-marker-arrow {
+  fill: var(--text);
+}
+
+.strategy-field-board-marker-label {
+  fill: var(--text);
+  font-size: 2.6px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.strategy-field-board-rotate-handle {
+  cursor: grab;
+}
+
+circle.strategy-field-board-rotate-handle:not(.strategy-field-board-marker) {
+  fill: transparent;
+}

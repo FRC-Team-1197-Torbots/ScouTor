@@ -140,6 +140,23 @@ async def test_get_photo_404_for_missing_record(client: AsyncClient):
     assert response.status_code == 404
 
 
+async def test_submit_pit_record_returns_pit_capabilities(client: AsyncClient):
+    response = await client.post("/api/pit/records", data={"record": json.dumps(VALID_RECORD)})
+    body = response.json()
+    assert body["pit"]["drivetrain_type"] == "swerve"
+    assert body["pit"]["game_piece_handling"] == "intake + shooter"
+
+
+async def test_list_pit_records_includes_pit_capabilities(client: AsyncClient):
+    await client.post("/api/pit/records", data={"record": json.dumps(VALID_RECORD)})
+    response = await client.get(
+        "/api/pit/records", params={"event_key": "2026casd", "team_number": 1197}
+    )
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["pit"]["auto_capabilities"] == "3 fuel auto"
+
+
 async def test_list_pit_records_scoped_to_event_and_team(client: AsyncClient):
     other_team = {**VALID_RECORD, "client_id": "22222222-2222-2222-2222-222222222222", "team_number": 254}
     other_event = {**VALID_RECORD, "client_id": "33333333-3333-3333-3333-333333333333", "event_key": "2026other"}

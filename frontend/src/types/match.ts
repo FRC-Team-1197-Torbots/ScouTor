@@ -43,3 +43,10 @@ export function matchAllianceTeamNumbers(match: FRCMatch, alliance: "red" | "blu
     .map((k) => parseInt(k.replace("frc", ""), 10))
     .filter((n) => !isNaN(n));
 }
+
+// Short human label for a match, e.g. "Qual 5", "SF 1-1", "Final 1".
+export function matchLabel(match: FRCMatch): string {
+  if (match.compLevel === "qm") return `Qual ${match.matchNumber}`;
+  if (match.compLevel === "f") return `Final ${match.matchNumber}`;
+  return `SF ${match.matchNumber}-${match.setNumber}`;
+}

@@ -1,0 +1,62 @@
+.team-brief-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.team-brief-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.team-brief-card-team {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.team-brief-card-alliance {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  letter-spacing: 0.03em;
+}
+
+.team-brief-card-alliance--red {
+  color: var(--alliance-red-text);
+}
+
+.team-brief-card-alliance--blue {
+  color: var(--alliance-blue-text);
+}
+
+.team-brief-card-stat {
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.team-brief-card-status {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.team-brief-card-pit-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.6rem;
+  font-size: 0.82rem;
+}
+
+.team-brief-card-pit-list dt {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.team-brief-card-pit-list dd {
+  color: var(--text);
+}

@@ -52,6 +52,11 @@ async def get_match(match_key: str) -> TBAMatch:
     return TBAMatch(**raw)
 
 
+async def get_team_matches_at_event(team_key: str, event_key: str) -> list[TBAMatch]:
+    raw = await _get(f"/team/{team_key}/event/{event_key}/matches/simple", _LIVE_DATA_TTL)
+    return [TBAMatch(**m) for m in raw]
+
+
 async def get_event_rankings(event_key: str) -> list[TBARanking]:
     raw = await _get(f"/event/{event_key}/rankings", _EVENT_LIST_TTL)
     return [TBARanking(**r) for r in raw.get("rankings", [])]

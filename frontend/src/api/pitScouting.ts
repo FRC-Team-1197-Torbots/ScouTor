@@ -9,6 +9,7 @@ export interface PitSubmitResponse {
   team_number: number;
   photo_status: "pending" | "captured";
   photo_url: string | null;
+  pit: Record<string, unknown> | null;
 }
 
 function toSnakeCase(record: PitScoutingRecord): object {
