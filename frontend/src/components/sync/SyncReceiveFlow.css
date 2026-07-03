@@ -1,0 +1,38 @@
+.sync-receive-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.sync-receive-flow-copy {
+  font-size: 1rem;
+  color: var(--text);
+  max-width: 32rem;
+}
+
+.sync-receive-flow-progress {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sync-receive-flow-primary {
+  min-height: 44px;
+  padding: 0.75rem 1.5rem;
+  background: var(--red);
+  border: none;
+  border-radius: 4px;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .sync-receive-flow-primary {
+    width: auto;
+  }
+}

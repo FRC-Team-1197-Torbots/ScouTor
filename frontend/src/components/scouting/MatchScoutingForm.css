@@ -269,3 +269,7 @@
   color: var(--muted);
   margin: 0;
 }
+
+.msf-submitted-sub a {
+  color: var(--sage);
+}

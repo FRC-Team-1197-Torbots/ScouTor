@@ -1,6 +1,6 @@
 import type { MatchScoutingRecord, QueuedRecord } from "../types/scouting";
 
-const QUEUE_KEY = "scoutor_match_queue";
+export const QUEUE_KEY = "scoutor_match_queue";
 
 function load(): QueuedRecord[] {
   try {

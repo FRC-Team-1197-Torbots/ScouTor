@@ -1,0 +1,9 @@
+.qr-display {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  border-radius: 8px;
+  padding: 0.75rem;
+}

@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import EventSelector from "./EventSelector";
+import { useSyncQueue } from "../hooks/useSyncQueue";
 import "./Layout.css";
 
 const NAV_LINKS = [
@@ -10,9 +11,12 @@ const NAV_LINKS = [
   { to: "/alliance-sim",    label: "Alliance Sim"       },
   { to: "/alliance-aid",    label: "Alliance Aid"       },
   { to: "/data",            label: "Data"               },
+  { to: "/sync",            label: "Sync"               },
 ];
 
 export default function Layout() {
+  const { pending } = useSyncQueue();
+
   return (
     <div className="layout">
       <header className="layout-header">
@@ -28,6 +32,9 @@ export default function Layout() {
               }
             >
               {label}
+              {to === "/sync" && pending.length > 0 && (
+                <span className="layout-nav-badge">{pending.length}</span>
+              )}
             </NavLink>
           ))}
         </nav>

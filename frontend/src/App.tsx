@@ -8,6 +8,7 @@ import MatchStrategy from "./pages/MatchStrategy";
 import AllianceSelectionSim from "./pages/AllianceSelectionSim";
 import AllianceSelectionAid from "./pages/AllianceSelectionAid";
 import DataAnalysis from "./pages/DataAnalysis";
+import Sync from "./pages/Sync";
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
             <Route path="alliance-sim" element={<AllianceSelectionSim />} />
             <Route path="alliance-aid" element={<AllianceSelectionAid />} />
             <Route path="data" element={<DataAnalysis />} />
+            <Route path="sync" element={<Sync />} />
           </Route>
         </Routes>
       </BrowserRouter>

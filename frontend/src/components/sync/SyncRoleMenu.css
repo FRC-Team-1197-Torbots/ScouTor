@@ -1,0 +1,72 @@
+.sync-role-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.sync-role-menu-status {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1rem;
+}
+
+.sync-role-menu-count {
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 0.5rem;
+}
+
+.sync-role-menu-count--empty {
+  color: var(--muted);
+  font-weight: 500;
+  margin-bottom: 0;
+}
+
+.sync-role-menu-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.sync-role-menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sync-role-menu-button {
+  min-height: 44px;
+  padding: 0.75rem 1.5rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.sync-role-menu-button--primary {
+  background: var(--red);
+  border: none;
+}
+
+.sync-role-menu-button:disabled {
+  background: var(--surface2);
+  color: var(--dim);
+  cursor: not-allowed;
+}
+
+@media (min-width: 768px) {
+  .sync-role-menu-actions {
+    flex-direction: row;
+  }
+
+  .sync-role-menu-button {
+    flex: 1;
+  }
+}

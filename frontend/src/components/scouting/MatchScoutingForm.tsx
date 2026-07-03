@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import type {
   Alliance,
   AlliancePosition,
@@ -202,10 +203,13 @@ export default function MatchScoutingForm() {
         <div className="msf-submitted-icon">✓</div>
         <p className="msf-submitted-title">Match saved</p>
         <p className="msf-submitted-sub">
-          Queued locally — will sync when connected.
+          Queued locally — syncs automatically if you have a connection.
           {timelineRef.current.length > 0 && (
             <> · {timelineRef.current.length} events logged</>
           )}
+        </p>
+        <p className="msf-submitted-sub">
+          No signal? <Link to="/sync">Hand it to another scout's phone to sync</Link>.
         </p>
         <button className="msf-btn msf-btn--primary" onClick={reset}>
           Scout Next Match
