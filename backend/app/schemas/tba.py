@@ -6,6 +6,15 @@ class TBAMatchVideo(BaseModel):
     key: str    # video ID within that platform
 
 
+class TBAMatchAlliance(BaseModel):
+    team_keys: list[str] = []  # e.g. "frc1234"
+
+
+class TBAMatchAlliances(BaseModel):
+    red: TBAMatchAlliance
+    blue: TBAMatchAlliance
+
+
 class TBAMatch(BaseModel):
     key: str
     event_key: str
@@ -15,6 +24,7 @@ class TBAMatch(BaseModel):
     winning_alliance: str | None = None
     actual_time: int | None = None  # unix timestamp; None if match not yet played
     videos: list[TBAMatchVideo] = []
+    alliances: TBAMatchAlliances | None = None
 
     @property
     def is_completed(self) -> bool:
@@ -26,6 +36,13 @@ class TBAMatch(BaseModel):
             if v.type == "youtube":
                 return v.key
         return None
+
+    @property
+    def team_numbers(self) -> list[int]:
+        if self.alliances is None:
+            return []
+        keys = self.alliances.red.team_keys + self.alliances.blue.team_keys
+        return sorted(int(k.removeprefix("frc")) for k in keys)
 
 
 class TBATeam(BaseModel):

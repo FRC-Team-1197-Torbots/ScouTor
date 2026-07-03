@@ -1,32 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchMatch } from "../api/matches";
-import { isCompleted, youtubeId } from "../types/match";
+import type { FRCMatch } from "../types/match";
 
-interface MatchVodState {
-  youtubeId: string | null;
-  isCompleted: boolean;
+interface MatchState {
+  match: FRCMatch | null;
   loading: boolean;
 }
 
-export function useMatchVod(
-  eventKey: string | null,
-  matchNumber: number
-): MatchVodState {
-  const [state, setState] = useState<MatchVodState>({
-    youtubeId: null,
-    isCompleted: false,
-    loading: false,
-  });
+// Fetches the qualification match for a given event/match number. Debounced
+// so rapid match-number typing (e.g. a scout mid-edit) doesn't hammer the
+// API, except for the first lookup which resolves immediately.
+export function useMatch(eventKey: string | null, matchNumber: number): MatchState {
+  const [state, setState] = useState<MatchState>({ match: null, loading: false });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Tracks whether we've ever fetched a VOD yet — the first lookup for
-  // whatever match number the form loads with shouldn't wait behind the
-  // typing debounce, since there's no rapid input to protect against yet.
   const hasFetchedRef = useRef(false);
 
   useEffect(() => {
-    // Clear previous timer and reset state when inputs change
     if (timerRef.current) clearTimeout(timerRef.current);
-    setState({ youtubeId: null, isCompleted: false, loading: false });
+    setState({ match: null, loading: false });
 
     if (!eventKey || matchNumber < 1) return;
 
@@ -38,15 +29,10 @@ export function useMatchVod(
       fetchMatch(matchKey)
         .then((match) => {
           if (cancelled) return;
-          setState({
-            youtubeId: youtubeId(match),
-            isCompleted: isCompleted(match),
-            loading: false,
-          });
+          setState({ match, loading: false });
         })
         .catch(() => {
-          if (!cancelled)
-            setState({ youtubeId: null, isCompleted: false, loading: false });
+          if (!cancelled) setState({ match: null, loading: false });
         });
 
       return () => { cancelled = true; };
@@ -58,7 +44,6 @@ export function useMatchVod(
       return cancel;
     }
 
-    // Debounce so rapid match-number typing doesn't hammer the API
     let cancel: (() => void) | undefined;
     timerRef.current = setTimeout(() => {
       cancel = load();

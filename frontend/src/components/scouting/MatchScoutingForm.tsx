@@ -19,7 +19,8 @@ import {
 import { enqueue, markSynced } from "../../utils/scoutingQueue";
 import { submitMatchRecord } from "../../api/scouting";
 import { useEvent } from "../../store/EventContext";
-import { useMatchVod } from "../../hooks/useMatchVod";
+import { useMatch } from "../../hooks/useMatch";
+import { isCompleted, matchTeamNumbers, youtubeId } from "../../types/match";
 import { useMatchTimer } from "../../hooks/useMatchTimer";
 import type { TimerPhase } from "../../hooks/useMatchTimer";
 import type { VodControls } from "./MatchVodPlayer";
@@ -74,8 +75,18 @@ export default function MatchScoutingForm() {
   // Timeline accumulates in a ref — no re-render needed per event
   const timelineRef = useRef<ScoringEvent[]>([]);
 
-  // VOD
-  const vod = useMatchVod(selectedEvent?.key ?? null, form.matchNumber);
+  // Match schedule — shared by the VOD lookup and the pre-match team picker
+  // so both draw from a single fetch instead of hitting the API twice.
+  const { match: scheduledMatch, loading: matchLoading } = useMatch(
+    selectedEvent?.key ?? null,
+    form.matchNumber
+  );
+  const vod = {
+    youtubeId: scheduledMatch ? youtubeId(scheduledMatch) : null,
+    isCompleted: scheduledMatch ? isCompleted(scheduledMatch) : false,
+    loading: matchLoading,
+  };
+  const scheduledTeamNumbers = scheduledMatch ? matchTeamNumbers(scheduledMatch) : [];
   const vodControlsRef = useRef<VodControls | null>(null);
 
   // Timer — auto-advances form phase when a match phase begins
@@ -324,6 +335,7 @@ export default function MatchScoutingForm() {
                 alliance={form.alliance}
                 alliancePosition={form.alliancePosition}
                 scoutName={form.scoutName}
+                scheduledTeamNumbers={scheduledTeamNumbers}
                 onChange={setTopLevel}
               />
             )}

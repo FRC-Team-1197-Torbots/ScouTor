@@ -11,6 +11,10 @@ interface PreMatchProps {
   alliance: Alliance;
   alliancePosition: AlliancePosition;
   scoutName: string;
+  // Team numbers scheduled for this match (both alliances), from TBA. Empty
+  // when the schedule isn't known yet (or TBA is unreachable) — the picker
+  // falls back to the full event roster rather than blocking data entry.
+  scheduledTeamNumbers: number[];
   onChange: (field: string, value: unknown) => void;
 }
 
@@ -20,6 +24,7 @@ export default function PreMatch({
   alliance,
   alliancePosition,
   scoutName,
+  scheduledTeamNumbers,
   onChange,
 }: PreMatchProps) {
   const { selectedEvent } = useEvent();
@@ -27,6 +32,11 @@ export default function PreMatch({
     selectedEvent?.year ?? null,
     selectedEvent?.key ?? null
   );
+
+  const matchTeams =
+    scheduledTeamNumbers.length > 0
+      ? teams.filter((t) => scheduledTeamNumbers.includes(t.teamNumber))
+      : teams;
 
   return (
     <div className="prematch">
@@ -46,7 +56,7 @@ export default function PreMatch({
 
         {selectedEvent ? (
           <TeamSelector
-            teams={teams}
+            teams={matchTeams}
             loading={loading}
             value={teamNumber}
             onChange={(n) => onChange("teamNumber", n)}

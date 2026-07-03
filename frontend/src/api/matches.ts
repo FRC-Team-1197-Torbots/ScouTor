@@ -17,5 +17,11 @@ export async function fetchMatch(matchKey: string): Promise<FRCMatch> {
     winningAlliance: d.winning_alliance,
     actualTime: d.actual_time,
     videos: d.videos,
+    alliances: d.alliances
+      ? {
+          red: { teamKeys: d.alliances.red.team_keys },
+          blue: { teamKeys: d.alliances.blue.team_keys },
+        }
+      : null,
   };
 }
