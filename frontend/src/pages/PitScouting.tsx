@@ -1,11 +1,18 @@
-import PageStub from "../components/PageStub";
+import { useEvent } from "../store/EventContext";
+import PitScoutingForm from "../components/pitScouting/PitScoutingForm";
+import "./PitScouting.css";
 
 export default function PitScouting() {
+  const { selectedEvent } = useEvent();
+
   return (
-    <PageStub
-      role="Pit Scouts"
-      title="Pit Scouting"
-      description="Robot capability data collected in the pit before or between matches — drivetrain, game piece handling, auto options, and robot dimensions."
-    />
+    <div className="pit-scouting-page">
+      {!selectedEvent && (
+        <div className="pit-scouting-banner">
+          No event selected — select an event in the header to associate data.
+        </div>
+      )}
+      <PitScoutingForm />
+    </div>
   );
 }

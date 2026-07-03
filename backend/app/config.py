@@ -17,10 +17,11 @@ def _parse_cors(v: str) -> list[str]:
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str = "sqlite:///./scoutor.db"
+    database_url: str = "sqlite:///./data/scoutor.db"
     secret_key: str = "dev-secret-change-in-production"
     cors_origins: str = "http://localhost:5173"
     tba_api_key: str = ""
+    pit_photos_dir: str = "./data/pit_photos"
 
     @property
     def cors_origins_list(self) -> list[str]:

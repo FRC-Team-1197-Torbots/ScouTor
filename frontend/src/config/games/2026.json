@@ -50,5 +50,23 @@
       { "value": "level3", "label": "Level 3 Climb", "points": 30 },
       { "value": "failed", "label": "Attempted / Failed", "points": 0 }
     ]
+  },
+  "pit": {
+    "drivetrainType": {
+      "label": "Drivetrain Type",
+      "options": ["Swerve", "Tank", "West Coast", "Mecanum", "Other"]
+    },
+    "weight": { "label": "Weight (lbs)" },
+    "length": { "label": "Length (in)" },
+    "width": { "label": "Width (in)" },
+    "gamePieceHandling": {
+      "label": "Game Piece Handling",
+      "hint": "How does the robot intake, hold, and score fuel?"
+    },
+    "autoCapabilities": {
+      "label": "Auto Capabilities",
+      "hint": "What can the robot reliably do during auto?"
+    },
+    "notes": { "label": "Notes" }
   }
 }

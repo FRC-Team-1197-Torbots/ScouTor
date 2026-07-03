@@ -1,0 +1,73 @@
+.pit-photo-capture {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pit-photo-input {
+  /* Native file input is triggered programmatically via the button below —
+     visually hidden, but kept focusable/operable for assistive tech. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.pit-photo-capture-btn {
+  height: 4rem;
+  min-height: 44px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  background: var(--surface2);
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.pit-photo-capture-btn:hover:not(:disabled) {
+  border-color: var(--red);
+}
+
+.pit-photo-capture-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.pit-photo-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pit-photo-preview img {
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.pit-photo-retake {
+  height: 3rem;
+  min-height: 44px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.pit-photo-retake:hover {
+  color: var(--text);
+}
+
+.pit-photo-error {
+  font-size: 0.85rem;
+  color: var(--danger);
+  margin: 0;
+}

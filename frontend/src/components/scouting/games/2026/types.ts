@@ -22,3 +22,13 @@ export interface Teleop2026 {
 export interface Endgame2026 {
   climbResult: ClimbResult;
 }
+
+export interface PitCapabilities2026 {
+  drivetrainType: string;
+  weightLbs: number;
+  lengthIn: number;
+  widthIn: number;
+  gamePieceHandling: string;
+  autoCapabilities: string;
+  notes: string;
+}

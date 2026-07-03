@@ -22,3 +22,14 @@ Phase durations follow the current season's config (`config/games/<year>.json` �
 1. **Autonomous** (first 20 seconds) — robot operates without driver input
 2. **Teleoperated** (1 minute 50 seconds) — driver controls robot
 3. **Endgame** (last 30 seconds) — climb attempts
+
+## Pit Scouting
+
+Visit each team's pit to record robot capability data — drivetrain, weight and dimensions, game piece handling, auto capabilities, and free-text notes — plus a photo of the robot.
+
+1. Pick the team.
+2. Tap **Take Robot Photo** — opens the device camera directly on phones/tablets, or a file picker on desktop. The photo is resized and compressed on-device before it's saved.
+3. Fill in the capability fields. All are optional except team and scout name — partial data is still useful, don't block on a field you can't answer yet.
+4. Enter your name and tap **Save Pit Record**.
+
+Like match scouting, pit records (including the photo) are queued on the device first and sync automatically once it reaches the backend — nothing is lost if the pit is in a dead zone when you save. If records are still pending after you've moved somewhere with a connection, use **Retry now** on the pending banner at the top of the page. Unlike match records, pit records currently have no QR hand-off path to another phone (see ADR-0010) — if a device truly can't reach the backend, its queued pit records (and photos) wait until it can.

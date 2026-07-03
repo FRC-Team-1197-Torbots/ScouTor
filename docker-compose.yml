@@ -10,7 +10,8 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=${DATABASE_URL:-sqlite:///./scoutor.db}
+      - DATABASE_URL=${DATABASE_URL:-sqlite:///./data/scoutor.db}
+      - PIT_PHOTOS_DIR=${PIT_PHOTOS_DIR:-./data/pit_photos}
     restart: unless-stopped
 
   frontend:
