@@ -1,6 +1,8 @@
+import { useEffect } from "react";
+import type { Alliance } from "../../../../types/scouting";
 import gameConfig from "../../../../config/games/2026.json";
 import FieldMap from "../../FieldMap";
-import FieldDiagram2026, { FIELD_ASPECT_RATIO } from "./FieldDiagram2026";
+import FieldDiagram2026, { ALLIANCE_CROP, FIELD_ASPECT_RATIO } from "./FieldDiagram2026";
 import type { Auto2026 } from "./types";
 import "../../Phase.css";
 
@@ -8,6 +10,7 @@ const { auto: config } = gameConfig;
 
 interface PreMatchExtraProps {
   data: Auto2026;
+  alliance: Alliance;
   onChange: (data: Auto2026) => void;
 }
 
@@ -15,7 +18,23 @@ interface PreMatchExtraProps {
 // match starts) but that belong to the Auto2026 payload — currently just
 // starting position. Kept separate from PhaseAuto so PreMatch.tsx itself
 // stays capability-generic per ADR-0003.
-export default function PreMatchExtra2026({ data, onChange }: PreMatchExtraProps) {
+export default function PreMatchExtra2026({ data, alliance, onChange }: PreMatchExtraProps) {
+  const crop = ALLIANCE_CROP[alliance];
+
+  // A robot can only start on its own alliance's half, so a starting
+  // position left over from before an alliance switch no longer means
+  // anything — clear it rather than silently keep it in the submitted
+  // record with a marker the scout can no longer even see (it'd fall
+  // outside the now-cropped view).
+  useEffect(() => {
+    const pos = data.startingPosition;
+    if (pos && (pos.x < crop.xStart || pos.x > crop.xEnd)) {
+      onChange({ ...data, startingPosition: null });
+    }
+    // Only react to an alliance flip, not to every data/onChange identity change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alliance]);
+
   return (
     <div className="phase-section">
       <FieldMap
@@ -23,6 +42,8 @@ export default function PreMatchExtra2026({ data, onChange }: PreMatchExtraProps
         value={data.startingPosition}
         onChange={(pos) => onChange({ ...data, startingPosition: pos })}
         aspectRatio={FIELD_ASPECT_RATIO}
+        crop={crop}
+        markerColor={alliance === "red" ? "var(--alliance-red)" : "var(--alliance-blue)"}
       >
         <FieldDiagram2026 />
       </FieldMap>

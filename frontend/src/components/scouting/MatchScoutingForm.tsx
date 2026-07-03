@@ -354,6 +354,7 @@ export default function MatchScoutingForm() {
                 />
                 <PreMatchExtra
                   data={form.auto}
+                  alliance={form.alliance}
                   onChange={(auto) => setForm((f) => ({ ...f, auto }))}
                 />
               </>

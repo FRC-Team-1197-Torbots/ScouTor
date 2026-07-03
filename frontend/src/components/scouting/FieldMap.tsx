@@ -6,19 +6,29 @@ export interface FieldPoint {
   y: number; // 0-1 fraction of the diagram height
 }
 
+interface FieldMapCrop {
+  xStart: number; // 0-1 fraction of the full diagram width, left edge of the visible window
+  xEnd: number; // 0-1 fraction of the full diagram width, right edge of the visible window
+}
+
 interface FieldMapProps {
   label: string;
   value: FieldPoint | null;
   onChange: (pos: FieldPoint | null) => void;
-  // Width/height ratio of the diagram (e.g. a real field render's native
-  // aspect ratio). Defaults to a square. The rendered CSS box always
-  // matches this exactly (via the `aspectRatio` style below) so the SVG
-  // viewBox never gets letterboxed — letterboxing would throw off the
-  // pointer-to-fraction math, which assumes the element's bounding box IS
-  // the diagram with no padding.
+  // Width/height ratio of the *full* diagram (e.g. a real field render's
+  // native aspect ratio), before any crop is applied. Defaults to a square.
   aspectRatio?: number;
-  children: React.ReactNode; // season-specific diagram, drawn in the same viewBox
+  // Restricts the visible window to a horizontal slice of the full diagram
+  // (e.g. one alliance's half) without changing the coordinate space:
+  // `value` and marker placement stay in absolute full-diagram fractions
+  // regardless of crop, only the visible viewBox window narrows. Defaults
+  // to the full width.
+  crop?: FieldMapCrop;
+  markerColor?: string;
+  children: React.ReactNode; // season-specific diagram, drawn in the full (uncropped) viewBox
 }
+
+const FULL_CROP: FieldMapCrop = { xStart: 0, xEnd: 1 };
 
 // Game-agnostic tap/drag point picker over an SVG diagram. The diagram
 // itself (field art) is season-specific and passed in as children so this
@@ -28,16 +38,31 @@ interface FieldMapProps {
 // keyboard-operable (only the Clear button is a real focusable control).
 // Acceptable for a first pass — this is optional descriptive data, not a
 // required field.
-export default function FieldMap({ label, value, onChange, aspectRatio = 1, children }: FieldMapProps) {
+export default function FieldMap({
+  label,
+  value,
+  onChange,
+  aspectRatio = 1,
+  crop = FULL_CROP,
+  markerColor = "var(--red)",
+  children,
+}: FieldMapProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const draggingRef = useRef(false);
-  const viewBoxWidth = aspectRatio * 100;
+  const fullViewBoxWidth = aspectRatio * 100;
   const viewBoxHeight = 100;
+  const cropFraction = crop.xEnd - crop.xStart;
+  const cropViewBoxMinX = crop.xStart * fullViewBoxWidth;
+  const cropViewBoxWidth = cropFraction * fullViewBoxWidth;
 
   function pointFromEvent(e: React.PointerEvent<SVGSVGElement>): FieldPoint {
     const rect = svgRef.current!.getBoundingClientRect();
-    const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    // Fraction within the *visible* (possibly cropped) window...
+    const localX = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    // ...remapped back to a fraction of the full, uncropped diagram, since
+    // stored coordinates are always absolute regardless of what's on screen.
+    const x = crop.xStart + localX * cropFraction;
     return { x, y };
   }
 
@@ -74,8 +99,8 @@ export default function FieldMap({ label, value, onChange, aspectRatio = 1, chil
       <svg
         ref={svgRef}
         className="field-map-surface"
-        style={{ aspectRatio }}
-        viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`}
+        style={{ aspectRatio: cropFraction * aspectRatio }}
+        viewBox={`${cropViewBoxMinX} 0 ${cropViewBoxWidth} ${viewBoxHeight}`}
         preserveAspectRatio="xMidYMid meet"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -85,7 +110,8 @@ export default function FieldMap({ label, value, onChange, aspectRatio = 1, chil
         {value && (
           <circle
             className="field-map-marker"
-            cx={value.x * viewBoxWidth}
+            style={{ fill: markerColor }}
+            cx={value.x * fullViewBoxWidth}
             cy={value.y * viewBoxHeight}
             r={3}
           />

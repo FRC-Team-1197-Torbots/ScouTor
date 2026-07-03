@@ -50,7 +50,7 @@
 }
 
 .field-map-marker {
-  fill: var(--red);
+  /* fill is set inline per-instance (e.g. alliance color) */
   stroke: var(--text);
   stroke-width: 0.75;
 }
