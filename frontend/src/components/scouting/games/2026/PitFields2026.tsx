@@ -19,6 +19,8 @@ export default function PitFields2026({ data, onChange }: PitFieldsProps) {
   const handlingId = useId();
   const autoId = useId();
   const notesId = useId();
+  const hopperCapacityId = useId();
+  const noHopperId = useId();
 
   const set = <K extends keyof PitCapabilities2026>(key: K, value: PitCapabilities2026[K]) =>
     onChange({ ...data, [key]: value });
@@ -130,6 +132,37 @@ export default function PitFields2026({ data, onChange }: PitFieldsProps) {
           value={data.notes}
           onChange={(e) => set("notes", e.target.value)}
         />
+      </div>
+
+      <div className="field-group">
+        <label className="field-label" htmlFor={hopperCapacityId}>
+          {config.hopperCapacity.label}
+        </label>
+        <input
+          id={hopperCapacityId}
+          className="field-input"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          disabled={data.noHopper}
+          value={data.hopperCapacity ?? ""}
+          onChange={(e) => {
+            const raw = e.target.value;
+            set("hopperCapacity", raw === "" ? null : Math.max(1, parseInt(raw, 10) || 1));
+          }}
+          placeholder={data.noHopper ? "N/A — no hopper" : "e.g. 20"}
+        />
+        <p className="phase-hint">{config.hopperCapacity.hint}</p>
+        <button
+          type="button"
+          className={`toggle-btn ${data.noHopper ? "active" : ""}`}
+          onClick={() => {
+            const nextNoHopper = !data.noHopper;
+            onChange({ ...data, noHopper: nextNoHopper, hopperCapacity: nextNoHopper ? null : data.hopperCapacity });
+          }}
+        >
+          {config.noHopper.label}
+        </button>
       </div>
     </div>
   );

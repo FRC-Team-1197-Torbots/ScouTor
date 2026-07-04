@@ -8,6 +8,7 @@ from app.schemas.scouting import (
     MatchScoutingOverlayOut,
     MatchScoutingRecord,
     MatchScoutingResponse,
+    ShotLocationOut,
     TeamMatchScoreOut,
     TeamScoringTimelineOut,
 )
@@ -88,3 +89,14 @@ def get_match_scouting_overlay(
             for t in result.teams
         ],
     )
+
+
+@router.get("/team/{team_number}/shot-locations", response_model=list[ShotLocationOut])
+def get_team_shot_locations(
+    team_number: int, event_key: str, db: Session = Depends(get_db)
+) -> list[ShotLocationOut]:
+    locations = scouting_analysis.get_team_shot_locations(db, event_key, team_number)
+    return [
+        ShotLocationOut(match_number=loc.match_number, x=loc.x, y=loc.y, fraction=loc.fraction, balls=loc.balls)
+        for loc in locations
+    ]

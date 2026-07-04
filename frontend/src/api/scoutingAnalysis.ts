@@ -1,5 +1,6 @@
 import type { MatchScoreSeries, TeamScoringTimeline } from "../types/teamScoring";
 import type { MatchScoutingOverlay, TeamMatchScore } from "../types/matchOverlay";
+import type { ShotLocation } from "../types/shotLocations";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "";
 
@@ -96,4 +97,33 @@ export async function fetchMatchScoutingOverlay(
     matchNumber: data.match_number,
     teams: data.teams.map(toTeamMatchScore),
   };
+}
+
+interface ShotLocationRaw {
+  match_number: number;
+  x: number;
+  y: number;
+  fraction: number;
+  balls: number;
+}
+
+export async function fetchShotLocations(
+  eventKey: string,
+  teamNumber: number,
+): Promise<ShotLocation[]> {
+  const params = new URLSearchParams({ event_key: eventKey });
+  const response = await fetch(
+    `${API_BASE}/api/scouting/team/${teamNumber}/shot-locations?${params}`,
+  );
+  if (!response.ok) {
+    throw new Error(`Failed to fetch shot locations: ${response.status}`);
+  }
+  const data: ShotLocationRaw[] = await response.json();
+  return data.map((raw) => ({
+    matchNumber: raw.match_number,
+    x: raw.x,
+    y: raw.y,
+    fraction: raw.fraction,
+    balls: raw.balls,
+  }));
 }

@@ -37,6 +37,7 @@ export default function PitScoutingForm() {
 
   async function submit() {
     if (!selectedEvent || !form.teamNumber || !form.scoutName) return;
+    if (!form.pit.noHopper && !form.pit.hopperCapacity) return;
 
     const record: PitScoutingRecord = {
       clientId: crypto.randomUUID(),
@@ -142,7 +143,12 @@ export default function PitScoutingForm() {
         <button
           type="button"
           className="psf-btn psf-btn--submit"
-          disabled={!selectedEvent || !form.teamNumber || !form.scoutName}
+          disabled={
+            !selectedEvent ||
+            !form.teamNumber ||
+            !form.scoutName ||
+            (!form.pit.noHopper && !form.pit.hopperCapacity)
+          }
           onClick={submit}
         >
           Save Pit Record

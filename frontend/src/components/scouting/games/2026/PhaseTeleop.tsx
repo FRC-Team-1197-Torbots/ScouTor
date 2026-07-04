@@ -1,19 +1,33 @@
 import gameConfig from "../../../../config/games/2026.json";
-import Counter from "../../Counter";
+import FuelShotInput from "../../FuelShotInput";
+import type { Alliance, FuelShotValue } from "../../../../types/scouting";
+import type { FuelInputMode } from "../../../../utils/fuelInputMode";
 import type { Teleop2026 } from "./types";
 import "../../Phase.css";
 
 const { teleop: config } = gameConfig;
 
-type EventLogger = (type: string, value?: number | string) => void;
+type EventLogger = (type: string, value?: number | string | FuelShotValue) => void;
 
 interface PhaseTeleopProps {
   data: Teleop2026;
   onChange: (data: Teleop2026) => void;
   onLog?: EventLogger;
+  alliance: Alliance;
+  hopperCapacity: number | null;
+  fuelInputMode: FuelInputMode;
+  onToggleFuelInputMode: () => void;
 }
 
-export default function PhaseTeleop({ data, onChange, onLog }: PhaseTeleopProps) {
+export default function PhaseTeleop({
+  data,
+  onChange,
+  onLog,
+  alliance,
+  hopperCapacity,
+  fuelInputMode,
+  onToggleFuelInputMode,
+}: PhaseTeleopProps) {
   const set = <K extends keyof Teleop2026>(key: K, value: Teleop2026[K]) =>
     onChange({ ...data, [key]: value });
 
@@ -22,11 +36,15 @@ export default function PhaseTeleop({ data, onChange, onLog }: PhaseTeleopProps)
       <p className="phase-duration">{config.durationHint}</p>
 
       <div className="phase-section">
-        <Counter
+        <FuelShotInput
           label={config.fuel.label}
           value={data.fuelScored}
           onChange={(v) => set("fuelScored", v)}
-          onLog={(delta) => onLog?.("fuel", delta)}
+          onLog={onLog}
+          alliance={alliance}
+          hopperCapacity={hopperCapacity}
+          fuelInputMode={fuelInputMode}
+          onToggleFuelInputMode={onToggleFuelInputMode}
         />
         <p className="phase-hint">{config.fuel.hint}</p>
       </div>

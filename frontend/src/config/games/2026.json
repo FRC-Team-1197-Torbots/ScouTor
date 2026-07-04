@@ -67,6 +67,13 @@
       "label": "Auto Capabilities",
       "hint": "What can the robot reliably do during auto?"
     },
-    "notes": { "label": "Notes" }
+    "notes": { "label": "Notes" },
+    "hopperCapacity": {
+      "label": "Hopper Capacity (fuel balls)",
+      "hint": "Max fuel the robot can hold in its hopper at once — required unless the robot has no hopper"
+    },
+    "noHopper": {
+      "label": "No hopper — scout by counting individual balls"
+    }
   }
 }

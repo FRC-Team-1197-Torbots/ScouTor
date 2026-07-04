@@ -16,4 +16,6 @@ export const DEFAULT_PIT: PitCapabilities2026 = {
   gamePieceHandling: "",
   autoCapabilities: "",
   notes: "",
+  hopperCapacity: null,
+  noHopper: false,
 };

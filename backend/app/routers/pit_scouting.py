@@ -38,7 +38,10 @@ async def submit_pit_record(
     try:
         parsed = PitScoutingRecordIn.model_validate_json(record)
     except ValidationError as exc:
-        raise HTTPException(status_code=422, detail=exc.errors()) from exc
+        # include_context=False: a raise-based validator (e.g. the hopper-capacity
+        # check) puts the raw exception object in ctx.error, which json.dumps
+        # can't serialize — drop it, the message text alone is already in the error.
+        raise HTTPException(status_code=422, detail=exc.errors(include_context=False)) from exc
 
     row = (
         db.query(PitScoutingRecord)

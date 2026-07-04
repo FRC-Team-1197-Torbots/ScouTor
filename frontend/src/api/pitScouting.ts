@@ -30,6 +30,8 @@ function toSnakeCase(record: PitScoutingRecord): object {
       game_piece_handling: record.pit.gamePieceHandling,
       auto_capabilities: record.pit.autoCapabilities,
       notes: record.pit.notes,
+      hopper_capacity: record.pit.hopperCapacity,
+      no_hopper: record.pit.noHopper,
     },
   };
 }

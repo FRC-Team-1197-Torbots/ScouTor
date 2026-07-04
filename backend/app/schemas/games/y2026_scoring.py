@@ -23,12 +23,26 @@ class StateEventConfig:
     kind: Literal["state"] = "state"
 
 
-EventConfig = Union[IncrementalEventConfig, StateEventConfig]
+@dataclass(frozen=True)
+class FractionEventConfig:
+    """A fraction-of-capacity event (e.g. "emptied 3/4 of the hopper") —
+    value is {"fraction": float, "x": float, "y": float}. Contribution =
+    round(fraction * a per-team capacity) * points_per_unit. Unlike the
+    other two kinds, this one needs data outside the event+config tuple
+    (the scored team's pit-reported capacity) — see reconstruct_match_series's
+    team_context parameter. Per ADR-0014."""
+
+    points_per_unit: float = 0.0
+    kind: Literal["fraction"] = "fraction"
+
+
+EventConfig = Union[IncrementalEventConfig, StateEventConfig, FractionEventConfig]
 
 # Keyed by ScoringEvent.type exactly as emitted by PhaseAuto/PhaseTeleop/PhaseEndgame/Counter.
 # Values confirmed against frontend/src/config/games/2026.json.
 SCORING_CONFIG_2026: dict[str, EventConfig] = {
     "fuel": IncrementalEventConfig(points_per_unit=1.0),  # "1 pt each", both auto and teleop
+    "fuel_shot": FractionEventConfig(points_per_unit=1.0),  # fraction-of-hopper input, ADR-0014
     "mobility": StateEventConfig(points_by_value={"on": 0.0, "off": 0.0}),  # no point value in config today
     "level1_climb": StateEventConfig(points_by_value={"on": 15.0, "off": 0.0}),
     "defense": StateEventConfig(points_by_value={"on": 0.0, "off": 0.0}),  # informational only

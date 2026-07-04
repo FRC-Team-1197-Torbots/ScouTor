@@ -19,5 +19,6 @@ New ADRs are numbered sequentially. Add a row here when you add one — this ind
 | [0011](0011-scout-registration.md) | Scout Registration and Name Dropdown | 2026-07-03 | Accepted |
 | [0012](0012-match-scouting-overlay.md) | Match Scouting Overlay | 2026-07-03 | Accepted |
 | [0013](0013-match-strategy-board.md) | Match Strategy — Per-Match Sidebar + Multi-Robot Field Board | 2026-07-03 | Accepted |
+| [0014](0014-hopper-fraction-scoring-and-shot-heatmap.md) | Fraction-of-Hopper Fuel Scoring + Shot-Location Heat Map | 2026-07-03 | Accepted |
 
 See [0000-template.md](0000-template.md) for the template used to write a new one.

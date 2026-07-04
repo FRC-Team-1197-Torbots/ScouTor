@@ -31,4 +31,6 @@ export interface PitCapabilities2026 {
   gamePieceHandling: string;
   autoCapabilities: string;
   notes: string;
+  hopperCapacity: number | null;
+  noHopper: boolean;
 }

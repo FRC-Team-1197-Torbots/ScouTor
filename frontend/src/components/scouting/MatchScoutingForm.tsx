@@ -3,10 +3,14 @@ import { Link } from "react-router-dom";
 import type {
   Alliance,
   AlliancePosition,
+  FuelShotValue,
   MatchScoutingRecord,
   MatchTimerPhase,
   ScoringEvent,
 } from "../../types/scouting";
+import { usePitRecord } from "../../hooks/usePitRecord";
+import { loadFuelInputMode, saveFuelInputMode } from "../../utils/fuelInputMode";
+import type { FuelInputMode } from "../../utils/fuelInputMode";
 import {
   ACTIVE_SEASON,
   DEFAULT_AUTO,
@@ -72,6 +76,23 @@ export default function MatchScoutingForm() {
   const [matchStartedAt, setMatchStartedAt] = useState<string | null>(null);
   const [vodStartSeconds, setVodStartSeconds] = useState<number | null>(null);
   const [transitionHoldSeconds, setTransitionHoldSeconds] = useState(loadTransitionHold);
+  const [fuelInputMode, setFuelInputMode] = useState<FuelInputMode>(loadFuelInputMode);
+
+  function toggleFuelInputMode() {
+    const next: FuelInputMode = fuelInputMode === "fraction" ? "count" : "fraction";
+    setFuelInputMode(next);
+    saveFuelInputMode(next);
+  }
+
+  // The scouted team's pit record, if one exists yet — supplies hopper
+  // capacity for the fraction-based fuel input. A team can be match-scouted
+  // before it's pit-scouted, so this may be null; callers must fall back to
+  // traditional counting rather than assume capacity is known.
+  const { record: pitRecord } = usePitRecord(selectedEvent?.key ?? null, form.teamNumber || null);
+  const hopperCapacity = (() => {
+    const raw = pitRecord?.pit?.hopper_capacity;
+    return typeof raw === "number" && raw > 0 ? raw : null;
+  })();
 
   // Timeline accumulates in a ref — no re-render needed per event
   const timelineRef = useRef<ScoringEvent[]>([]);
@@ -168,7 +189,7 @@ export default function MatchScoutingForm() {
       : null;
 
   function makeLogger(phase: MatchTimerPhase) {
-    return (type: string, value?: number | string) => {
+    return (type: string, value?: number | string | FuelShotValue) => {
       timelineRef.current.push({ type, timestamp: timer.elapsed, phase, value });
     };
   }
@@ -364,6 +385,10 @@ export default function MatchScoutingForm() {
                 data={form.auto}
                 onChange={(auto) => setForm((f) => ({ ...f, auto }))}
                 onLog={activeTimerPhase === "auto" ? makeLogger("auto") : undefined}
+                alliance={form.alliance}
+                hopperCapacity={hopperCapacity}
+                fuelInputMode={fuelInputMode}
+                onToggleFuelInputMode={toggleFuelInputMode}
               />
             )}
             {formPhase === "teleop" && (
@@ -371,6 +396,10 @@ export default function MatchScoutingForm() {
                 data={form.teleop}
                 onChange={(teleop) => setForm((f) => ({ ...f, teleop }))}
                 onLog={activeTimerPhase === "teleop" ? makeLogger("teleop") : undefined}
+                alliance={form.alliance}
+                hopperCapacity={hopperCapacity}
+                fuelInputMode={fuelInputMode}
+                onToggleFuelInputMode={toggleFuelInputMode}
               />
             )}
             {formPhase === "endgame" && (

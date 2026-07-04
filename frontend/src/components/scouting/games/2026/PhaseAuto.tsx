@@ -1,19 +1,33 @@
 import gameConfig from "../../../../config/games/2026.json";
-import Counter from "../../Counter";
+import FuelShotInput from "../../FuelShotInput";
+import type { Alliance, FuelShotValue } from "../../../../types/scouting";
+import type { FuelInputMode } from "../../../../utils/fuelInputMode";
 import type { Auto2026 } from "./types";
 import "../../Phase.css";
 
 const { auto: config } = gameConfig;
 
-type EventLogger = (type: string, value?: number | string) => void;
+type EventLogger = (type: string, value?: number | string | FuelShotValue) => void;
 
 interface PhaseAutoProps {
   data: Auto2026;
   onChange: (data: Auto2026) => void;
   onLog?: EventLogger;
+  alliance: Alliance;
+  hopperCapacity: number | null;
+  fuelInputMode: FuelInputMode;
+  onToggleFuelInputMode: () => void;
 }
 
-export default function PhaseAuto({ data, onChange, onLog }: PhaseAutoProps) {
+export default function PhaseAuto({
+  data,
+  onChange,
+  onLog,
+  alliance,
+  hopperCapacity,
+  fuelInputMode,
+  onToggleFuelInputMode,
+}: PhaseAutoProps) {
   const set = <K extends keyof Auto2026>(key: K, value: Auto2026[K]) =>
     onChange({ ...data, [key]: value });
 
@@ -35,11 +49,15 @@ export default function PhaseAuto({ data, onChange, onLog }: PhaseAutoProps) {
       </div>
 
       <div className="phase-section">
-        <Counter
+        <FuelShotInput
           label={config.fuel.label}
           value={data.fuelScored}
           onChange={(v) => set("fuelScored", v)}
-          onLog={(delta) => onLog?.("fuel", delta)}
+          onLog={onLog}
+          alliance={alliance}
+          hopperCapacity={hopperCapacity}
+          fuelInputMode={fuelInputMode}
+          onToggleFuelInputMode={onToggleFuelInputMode}
         />
         <p className="phase-hint">{config.fuel.hint}</p>
       </div>

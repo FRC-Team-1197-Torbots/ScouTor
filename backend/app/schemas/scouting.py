@@ -68,3 +68,11 @@ class MatchScoutingOverlayOut(BaseModel):
     event_key: str
     match_number: int
     teams: list[TeamMatchScoreOut]
+
+
+class ShotLocationOut(BaseModel):
+    match_number: int
+    x: float
+    y: float
+    fraction: float
+    balls: int

@@ -1,0 +1,37 @@
+.shot-heat-map {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1rem;
+}
+
+.shot-heat-map-surface {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.shot-heat-map-dot {
+  stroke: var(--surface);
+  stroke-width: 0.4;
+}
+
+.shot-heat-map-ds-label {
+  font-size: 3px;
+  font-style: italic;
+  fill: var(--muted);
+}
+
+.shot-heat-map-key {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.shot-heat-map-empty {
+  padding: 2rem 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}

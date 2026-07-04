@@ -248,6 +248,39 @@ async def test_scoring_timeline_scoped_to_event_and_team(client: AsyncClient):
     assert response.json()["match_count"] == 1
 
 
+# --- shot-locations endpoint (ADR-0014) ------------------------------------
+
+
+async def test_shot_locations_empty_for_unscouted_team(client: AsyncClient):
+    response = await client.get(
+        "/api/scouting/team/9999/shot-locations", params={"event_key": "2026casd"}
+    )
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+async def test_shot_locations_end_to_end(client: AsyncClient):
+    record = {
+        **VALID_RECORD,
+        "timeline": [
+            {"type": "fuel_shot", "timestamp": 30.0, "phase": "teleop",
+             "value": {"fraction": 0.5, "x": 0.2, "y": 0.4}},
+        ],
+    }
+    await client.post("/api/scouting/match", json=record)
+
+    response = await client.get(
+        "/api/scouting/team/1197/shot-locations", params={"event_key": "2026casd"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body) == 1
+    assert body[0]["x"] == 0.2
+    assert body[0]["y"] == 0.4
+    assert body[0]["fraction"] == 0.5
+    assert body[0]["match_number"] == 5  # VALID_RECORD's match_number
+
+
 # --- match overlay endpoint -------------------------------------------------
 
 

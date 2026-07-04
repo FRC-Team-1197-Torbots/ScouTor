@@ -33,6 +33,7 @@ VALID_RECORD = {
         "game_piece_handling": "intake + shooter",
         "auto_capabilities": "3 fuel auto",
         "notes": "solid robot",
+        "hopper_capacity": 20,
     },
 }
 
@@ -102,6 +103,25 @@ async def test_submit_pit_record_rejects_non_image_upload(client: AsyncClient):
 async def test_submit_pit_record_missing_required_fields(client: AsyncClient):
     response = await client.post("/api/pit/records", data={"record": json.dumps({})})
     assert response.status_code == 422
+
+
+async def test_submit_pit_record_no_hopper_capacity_and_not_no_hopper_422(client: AsyncClient):
+    bad = {**VALID_RECORD, "pit": {**VALID_RECORD["pit"], "hopper_capacity": None}}
+    response = await client.post("/api/pit/records", data={"record": json.dumps(bad)})
+    assert response.status_code == 422
+
+
+async def test_submit_pit_record_no_hopper_true_without_capacity_ok(client: AsyncClient):
+    record = {**VALID_RECORD, "pit": {**VALID_RECORD["pit"], "hopper_capacity": None, "no_hopper": True}}
+    response = await client.post("/api/pit/records", data={"record": json.dumps(record)})
+    assert response.status_code == 201
+    assert response.json()["pit"]["no_hopper"] is True
+
+
+async def test_submit_pit_record_with_hopper_capacity_ok(client: AsyncClient):
+    response = await client.post("/api/pit/records", data={"record": json.dumps(VALID_RECORD)})
+    assert response.status_code == 201
+    assert response.json()["pit"]["hopper_capacity"] == 20
 
 
 async def test_submit_pit_record_is_idempotent_by_client_id(client: AsyncClient):

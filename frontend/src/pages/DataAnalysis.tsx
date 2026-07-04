@@ -2,16 +2,22 @@ import { useState } from "react";
 import { useEvent } from "../store/EventContext";
 import { useTeamScoringTimeline } from "../hooks/useTeamScoringTimeline";
 import { useMatchScoutingOverlay } from "../hooks/useMatchScoutingOverlay";
+import { useShotLocations } from "../hooks/useShotLocations";
 import TeamPicker from "../components/dataAnalysis/TeamPicker";
 import TeamScoringChart from "../components/dataAnalysis/TeamScoringChart";
 import MatchOverlayChart from "../components/dataAnalysis/MatchOverlayChart";
 import MatchTeamStatsTable from "../components/dataAnalysis/MatchTeamStatsTable";
+import ShotHeatMap from "../components/dataAnalysis/ShotHeatMap";
 import "./DataAnalysis.css";
 
 export default function DataAnalysis() {
   const { selectedEvent } = useEvent();
   const [teamNumber, setTeamNumber] = useState<number | null>(null);
   const { timeline, loading, error } = useTeamScoringTimeline(
+    selectedEvent?.key ?? null,
+    teamNumber,
+  );
+  const { locations, loading: locationsLoading, error: locationsError } = useShotLocations(
     selectedEvent?.key ?? null,
     teamNumber,
   );
@@ -54,6 +60,12 @@ export default function DataAnalysis() {
             {loading && <p className="data-analysis-status">Loading…</p>}
             {error && <div className="data-analysis-error">{error}</div>}
             {!loading && !error && timeline && <TeamScoringChart timeline={timeline} />}
+
+            {locationsLoading && <p className="data-analysis-status">Loading shot locations…</p>}
+            {locationsError && <div className="data-analysis-error">{locationsError}</div>}
+            {!locationsLoading && !locationsError && (
+              <ShotHeatMap locations={locations} />
+            )}
           </>
         )}
       </section>

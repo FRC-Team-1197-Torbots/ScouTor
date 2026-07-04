@@ -2,17 +2,20 @@ import numpy as np
 import pytest
 
 from app.database import Base, engine, SessionLocal
+from app.models.pit_scouting_record import PitScoutingRecord
 from app.models.scouting_record import ScoutingRecord
-from app.schemas.games.y2026_scoring import IncrementalEventConfig, StateEventConfig
+from app.schemas.games.y2026_scoring import FractionEventConfig, IncrementalEventConfig, StateEventConfig
 from app.services.scouting_analysis import (
     get_match_scouting_overlay,
     get_team_scoring_timeline,
+    get_team_shot_locations,
     reconstruct_match_series,
     resample_to_grid,
 )
 
 SCORING_CONFIG = {
     "fuel": IncrementalEventConfig(points_per_unit=1.0),
+    "fuel_shot": FractionEventConfig(points_per_unit=1.0),
     "mobility": StateEventConfig(points_by_value={"on": 0.0, "off": 0.0}),
     "level1_climb": StateEventConfig(points_by_value={"on": 15.0, "off": 0.0}),
     "climb": StateEventConfig(
@@ -99,6 +102,46 @@ def test_empty_timeline_yields_flat_zero_knots():
     assert knots == [(0.0, 0.0), (MATCH_DURATION, 0.0)]
 
 
+# --- fraction events (ADR-0014) --------------------------------------------
+
+
+def _shot_event(timestamp: float, fraction: float, x: float = 0.5, y: float = 0.5) -> dict:
+    return {"type": "fuel_shot", "timestamp": timestamp, "phase": "teleop", "value": {"fraction": fraction, "x": x, "y": y}}
+
+
+def test_fraction_event_with_known_capacity_computes_points():
+    timeline = [_shot_event(10.0, 0.75)]
+    knots = reconstruct_match_series(timeline, SCORING_CONFIG, MATCH_DURATION, {"hopper_capacity": 20})
+    # round(0.75 * 20) = 15 balls * 1.0 pt/ball
+    assert knots[-1] == (MATCH_DURATION, 15.0)
+
+
+def test_fraction_event_with_unknown_capacity_contributes_zero():
+    timeline = [_shot_event(10.0, 0.75)]
+    knots = reconstruct_match_series(timeline, SCORING_CONFIG, MATCH_DURATION, team_context=None)
+    assert knots[-1] == (MATCH_DURATION, 0.0)
+
+
+def test_fraction_event_with_capacity_present_but_none_contributes_zero():
+    timeline = [_shot_event(10.0, 0.75)]
+    knots = reconstruct_match_series(timeline, SCORING_CONFIG, MATCH_DURATION, {"hopper_capacity": None})
+    assert knots[-1] == (MATCH_DURATION, 0.0)
+
+
+def test_fraction_and_incremental_events_combine():
+    timeline = [_shot_event(10.0, 0.5), _event("fuel", 20.0, 2)]
+    knots = reconstruct_match_series(timeline, SCORING_CONFIG, MATCH_DURATION, {"hopper_capacity": 10})
+    # round(0.5 * 10) = 5 balls, plus 2 from the plain incremental fuel event
+    assert knots[-1] == (MATCH_DURATION, 7.0)
+
+
+def test_reconstruct_match_series_team_context_defaults_to_none():
+    # Existing call sites/tests that don't pass team_context must keep working.
+    timeline = [_event("fuel", 10.0, 3)]
+    knots = reconstruct_match_series(timeline, SCORING_CONFIG, MATCH_DURATION)
+    assert knots[-1] == (MATCH_DURATION, 3.0)
+
+
 # --- resample_to_grid ------------------------------------------------------
 
 
@@ -117,6 +160,20 @@ def clean_db():
     Base.metadata.create_all(bind=engine)
     yield
     Base.metadata.drop_all(bind=engine)
+
+
+def _make_pit_record(event_key, team_number, hopper_capacity=None, no_hopper=False):
+    return PitScoutingRecord(
+        client_id=f"pit-{event_key}-{team_number}",
+        event_key=event_key,
+        team_number=team_number,
+        scout_name="Test",
+        timestamp="2026-03-15T09:00:00Z",
+        source="human",
+        confidence=1.0,
+        season=2026,
+        game_data={"hopper_capacity": hopper_capacity, "no_hopper": no_hopper},
+    )
 
 
 def _make_record(
@@ -279,5 +336,147 @@ def test_get_match_scouting_overlay_carries_source_and_confidence():
         result = get_match_scouting_overlay(db, "2026casd", 5)
         assert result.teams[0].source == "cv_pipeline"
         assert result.teams[0].confidence == 0.8
+    finally:
+        db.close()
+
+
+# --- per-team hopper capacity lookup (ADR-0014) ----------------------------
+
+
+def test_get_team_scoring_timeline_uses_pit_hopper_capacity():
+    db = SessionLocal()
+    try:
+        db.add(_make_pit_record("2026casd", 1197, hopper_capacity=20))
+        db.add(_make_record(
+            "2026casd", 1197, 1,
+            [{"type": "fuel_shot", "timestamp": 0.0, "phase": "teleop",
+              "value": {"fraction": 0.5, "x": 0.5, "y": 0.5}}],
+        ))
+        db.commit()
+
+        result = get_team_scoring_timeline(db, "2026casd", 1197)
+        # round(0.5 * 20) = 10 balls
+        assert result.mean_score[-1] == 10.0
+    finally:
+        db.close()
+
+
+def test_get_team_scoring_timeline_without_pit_record_zeroes_fraction_events():
+    db = SessionLocal()
+    try:
+        db.add(_make_record(
+            "2026casd", 1197, 1,
+            [{"type": "fuel_shot", "timestamp": 0.0, "phase": "teleop",
+              "value": {"fraction": 0.5, "x": 0.5, "y": 0.5}}],
+        ))
+        db.commit()
+
+        result = get_team_scoring_timeline(db, "2026casd", 1197)
+        assert result.mean_score[-1] == 0.0
+    finally:
+        db.close()
+
+
+def test_get_match_scouting_overlay_uses_per_team_pit_hopper_capacity():
+    db = SessionLocal()
+    try:
+        db.add(_make_pit_record("2026casd", 1197, hopper_capacity=20))
+        db.add(_make_pit_record("2026casd", 254, hopper_capacity=10))
+        db.add(_make_record(
+            "2026casd", 1197, 5,
+            [{"type": "fuel_shot", "timestamp": 0.0, "phase": "teleop",
+              "value": {"fraction": 0.5, "x": 0.5, "y": 0.5}}],
+            alliance="red",
+        ))
+        db.add(_make_record(
+            "2026casd", 254, 5,
+            [{"type": "fuel_shot", "timestamp": 0.0, "phase": "teleop",
+              "value": {"fraction": 1.0, "x": 0.5, "y": 0.5}}],
+            alliance="blue",
+        ))
+        db.commit()
+
+        result = get_match_scouting_overlay(db, "2026casd", 5)
+        by_team = {t.team_number: t for t in result.teams}
+        assert by_team[1197].final_score == 10.0  # round(0.5 * 20)
+        assert by_team[254].final_score == 10.0  # round(1.0 * 10)
+    finally:
+        db.close()
+
+
+# --- get_team_shot_locations (ADR-0014) ------------------------------------
+
+
+def test_get_team_shot_locations_no_records_returns_empty():
+    db = SessionLocal()
+    try:
+        assert get_team_shot_locations(db, "2026casd", 9999) == []
+    finally:
+        db.close()
+
+
+def test_get_team_shot_locations_extracts_fuel_shot_events_only():
+    db = SessionLocal()
+    try:
+        db.add(_make_pit_record("2026casd", 1197, hopper_capacity=20))
+        db.add(_make_record(
+            "2026casd", 1197, 1,
+            [
+                {"type": "fuel_shot", "timestamp": 10.0, "phase": "teleop",
+                 "value": {"fraction": 0.5, "x": 0.3, "y": 0.6}},
+                {"type": "fuel", "timestamp": 20.0, "phase": "teleop", "value": 1},
+                {"type": "mobility", "timestamp": 1.0, "phase": "auto", "value": "on"},
+            ],
+        ))
+        db.commit()
+
+        locations = get_team_shot_locations(db, "2026casd", 1197)
+        assert len(locations) == 1
+        assert locations[0].match_number == 1
+        assert locations[0].x == 0.3
+        assert locations[0].y == 0.6
+        assert locations[0].fraction == 0.5
+        assert locations[0].balls == 10  # round(0.5 * 20)
+    finally:
+        db.close()
+
+
+def test_get_team_shot_locations_across_multiple_matches():
+    db = SessionLocal()
+    try:
+        db.add(_make_pit_record("2026casd", 1197, hopper_capacity=10))
+        db.add(_make_record(
+            "2026casd", 1197, 1,
+            [{"type": "fuel_shot", "timestamp": 5.0, "phase": "teleop",
+              "value": {"fraction": 0.5, "x": 0.1, "y": 0.1}}],
+        ))
+        db.add(_make_record(
+            "2026casd", 1197, 2,
+            [{"type": "fuel_shot", "timestamp": 5.0, "phase": "teleop",
+              "value": {"fraction": 1.0, "x": 0.9, "y": 0.9}}],
+        ))
+        db.commit()
+
+        locations = get_team_shot_locations(db, "2026casd", 1197)
+        assert sorted(l.match_number for l in locations) == [1, 2]
+        assert sorted(l.balls for l in locations) == [5, 10]
+    finally:
+        db.close()
+
+
+def test_get_team_shot_locations_without_pit_record_zeroes_balls():
+    db = SessionLocal()
+    try:
+        db.add(_make_record(
+            "2026casd", 1197, 1,
+            [{"type": "fuel_shot", "timestamp": 5.0, "phase": "teleop",
+              "value": {"fraction": 0.5, "x": 0.1, "y": 0.1}}],
+        ))
+        db.commit()
+
+        locations = get_team_shot_locations(db, "2026casd", 1197)
+        assert len(locations) == 1
+        assert locations[0].balls == 0
+        assert locations[0].fraction == 0.5  # raw observation still preserved
     finally:
         db.close()
