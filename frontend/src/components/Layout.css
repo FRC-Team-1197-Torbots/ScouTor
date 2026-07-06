@@ -72,6 +72,32 @@
   font-weight: 700;
 }
 
+.layout-nav-badge--toggle {
+  position: absolute;
+  top: 0.1rem;
+  right: 0.1rem;
+  margin-left: 0;
+}
+
+/* Phone-only nav collapse toggle — hidden on tablet/desktop, where the nav
+   is always visible (see the 1024px and 640px rules below). */
+.layout-nav-toggle {
+  display: none;
+  position: relative;
+  width: 2.5rem;
+  height: 2.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  cursor: pointer;
+}
+
 .layout-main {
   flex: 1;
   padding: 2rem 1.5rem;
@@ -108,5 +134,46 @@
 @media (max-width: 640px) {
   .layout-main {
     padding: 1.25rem 1rem;
+  }
+
+  /* Collapse the nav behind a toggle so the sticky header stays one
+     compact row — every line of height here is a line the scouting form
+     doesn't get, and CLAUDE.md calls for full-viewport height on phone. */
+  .layout-header {
+    flex-wrap: nowrap;
+    align-items: center;
+    position: relative;
+  }
+
+  .layout-nav-toggle {
+    display: flex;
+    order: 2;
+  }
+
+  .layout-event {
+    order: 3;
+  }
+
+  .layout-nav {
+    display: none;
+    order: 4;
+  }
+
+  .layout-nav.open {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 0.5rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  .layout-nav.open .layout-nav-link {
+    padding: 0.75rem;
+    font-size: 1rem;
   }
 }
