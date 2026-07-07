@@ -20,5 +20,7 @@ New ADRs are numbered sequentially. Add a row here when you add one — this ind
 | [0012](0012-match-scouting-overlay.md) | Match Scouting Overlay | 2026-07-03 | Accepted |
 | [0013](0013-match-strategy-board.md) | Match Strategy — Per-Match Sidebar + Multi-Robot Field Board | 2026-07-03 | Accepted |
 | [0014](0014-hopper-fraction-scoring-and-shot-heatmap.md) | Fraction-of-Hopper Fuel Scoring + Shot-Location Heat Map | 2026-07-03 | Accepted |
+| [0015](0015-cloud-hosting-and-devsecops.md) | Cloud Hosting Architecture and DevSecOps Practices | 2026-07-03 | Accepted |
+| [0016](0016-match-strategy-freehand-paths-and-phases.md) | Match Strategy — Freehand Paths + Per-Phase Boards | 2026-07-05 | Accepted |
 
 See [0000-template.md](0000-template.md) for the template used to write a new one.

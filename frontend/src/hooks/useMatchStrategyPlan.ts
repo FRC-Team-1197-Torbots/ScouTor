@@ -1,39 +1,41 @@
 import { useEffect, useState } from "react";
-import type { RobotPosition } from "../types/matchStrategy";
+import type { MatchPhase, RobotPosition } from "../types/matchStrategy";
 import { fetchMatchStrategyPlan, saveMatchStrategyPlan } from "../api/matchStrategy";
 
+interface Phases {
+  auto: RobotPosition[];
+  teleop: RobotPosition[];
+  endgame: RobotPosition[];
+}
+
 interface State {
-  robotPositions: RobotPosition[];
+  phases: Phases;
   notes: string;
   loading: boolean;
   saving: boolean;
   error: string | null;
   dirty: boolean;
-  setRobotPositions: (positions: RobotPosition[]) => void;
+  setPhasePositions: (phase: MatchPhase, positions: RobotPosition[]) => void;
   setNotes: (notes: string) => void;
   save: () => Promise<void>;
 }
 
+const EMPTY_PHASES: Phases = { auto: [], teleop: [], endgame: [] };
+
 // Loads the persisted plan for one match, tracking local edits separately
 // from the last-saved state until the strategist explicitly clicks Save —
-// dragging 6 boxes must never fire a network write per pixel of movement.
+// dragging/drawing on 3 boards must never fire a network write per pixel of
+// movement. One shared dirty flag and Save spans all three phases plus
+// notes, per ADR-0016 (the plan is still saved as a whole, not per phase).
 //
-// Deliberately has no concept of "default" positions: `robotPositions` here
-// is exactly what the server has saved (possibly empty, if nothing has been
-// saved yet). Falling back to a roster-derived default layout is the
-// caller's job — the caller knows the alliance roster, which loads on its
-// own async timeline that has nothing to do with this hook's fetch, so
-// baking a default in here would risk capturing a stale (pre-roster-load)
-// default in this effect's closure and never re-applying it once the
-// roster arrives.
+// Deliberately has no concept of "default" positions: each phase's array
+// here is exactly what the server has saved (possibly empty). Falling back
+// to a roster-derived default layout is the caller's job — see
+// useMatchStrategyPlan's ADR-0013 predecessor for why that default can't
+// safely live in this hook's effect closure.
 export function useMatchStrategyPlan(matchKey: string | null, eventKey: string | null): State {
-  const [robotPositions, setRobotPositions] = useState<RobotPosition[]>([]);
+  const [phases, setPhases] = useState<Phases>(EMPTY_PHASES);
   const [notes, setNotes] = useState("");
-  // Starts true: on first mount `eventKey` is typically still null (it comes
-  // from a separate, slightly later-resolving fetch in the caller — see the
-  // module doc above), and that transient window must read as "loading," not
-  // as "loaded with nothing," or a fast user edit during it can be silently
-  // clobbered once the real fetch resolves a moment later.
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,12 +43,9 @@ export function useMatchStrategyPlan(matchKey: string | null, eventKey: string |
 
   useEffect(() => {
     if (!matchKey || !eventKey) {
-      setRobotPositions([]);
+      setPhases(EMPTY_PHASES);
       setNotes("");
       setDirty(false);
-      // Still loading if a match is selected but its eventKey hasn't
-      // resolved yet (the transient window above) — only report "not
-      // loading" when there's genuinely no match to load at all.
       setLoading(!!matchKey);
       return;
     }
@@ -58,7 +57,7 @@ export function useMatchStrategyPlan(matchKey: string | null, eventKey: string |
     fetchMatchStrategyPlan(matchKey, eventKey)
       .then((plan) => {
         if (cancelled) return;
-        setRobotPositions(plan.robotPositions);
+        setPhases({ auto: plan.auto, teleop: plan.teleop, endgame: plan.endgame });
         setNotes(plan.notes);
         setDirty(false);
         setLoading(false);
@@ -72,8 +71,8 @@ export function useMatchStrategyPlan(matchKey: string | null, eventKey: string |
     return () => { cancelled = true; };
   }, [matchKey, eventKey]);
 
-  function updatePositions(positions: RobotPosition[]) {
-    setRobotPositions(positions);
+  function setPhasePositions(phase: MatchPhase, positions: RobotPosition[]) {
+    setPhases((p) => ({ ...p, [phase]: positions }));
     setDirty(true);
   }
 
@@ -87,8 +86,8 @@ export function useMatchStrategyPlan(matchKey: string | null, eventKey: string |
     setSaving(true);
     setError(null);
     try {
-      const plan = await saveMatchStrategyPlan(matchKey, eventKey, robotPositions, notes);
-      setRobotPositions(plan.robotPositions);
+      const plan = await saveMatchStrategyPlan(matchKey, eventKey, phases, notes);
+      setPhases({ auto: plan.auto, teleop: plan.teleop, endgame: plan.endgame });
       setNotes(plan.notes);
       setDirty(false);
     } catch (err) {
@@ -99,13 +98,13 @@ export function useMatchStrategyPlan(matchKey: string | null, eventKey: string |
   }
 
   return {
-    robotPositions,
+    phases,
     notes,
     loading,
     saving,
     error,
     dirty,
-    setRobotPositions: updatePositions,
+    setPhasePositions,
     setNotes: updateNotes,
     save,
   };

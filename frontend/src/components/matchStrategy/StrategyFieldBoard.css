@@ -34,3 +34,31 @@
 circle.strategy-field-board-rotate-handle:not(.strategy-field-board-marker) {
   fill: transparent;
 }
+
+/* Draw mode: the surface itself is a drawing canvas, not a drag handle. */
+.strategy-field-board-surface--draw {
+  cursor: crosshair;
+}
+
+.strategy-field-board-surface--draw .strategy-field-board-marker {
+  cursor: pointer;
+}
+
+.strategy-field-board-marker.selected {
+  stroke: var(--text);
+  stroke-width: 1.4;
+}
+
+.strategy-field-board-path {
+  fill: none;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.strategy-field-board-path--drawing {
+  stroke-dasharray: 2 1;
+  opacity: 1;
+}

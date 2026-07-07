@@ -9,10 +9,13 @@ router = APIRouter(prefix="/match-strategy", tags=["match-strategy"])
 
 
 def _to_out(row: MatchStrategyPlan) -> MatchStrategyPlanOut:
+    phases = row.phases or {}
     return MatchStrategyPlanOut(
         match_key=row.match_key,
         event_key=row.event_key,
-        robot_positions=row.robot_positions,
+        auto=phases.get("auto", []),
+        teleop=phases.get("teleop", []),
+        endgame=phases.get("endgame", []),
         notes=row.notes,
         updated_at=row.updated_at,
     )
@@ -23,7 +26,8 @@ def get_plan(match_key: str, event_key: str, db: Session = Depends(get_db)) -> M
     row = db.query(MatchStrategyPlan).filter(MatchStrategyPlan.match_key == match_key).one_or_none()
     if row is None:
         return MatchStrategyPlanOut(
-            match_key=match_key, event_key=event_key, robot_positions=[], notes="", updated_at=None
+            match_key=match_key, event_key=event_key,
+            auto=[], teleop=[], endgame=[], notes="", updated_at=None,
         )
     return _to_out(row)
 
@@ -38,7 +42,11 @@ def save_plan(
         db.add(row)
 
     row.event_key = payload.event_key
-    row.robot_positions = [p.model_dump() for p in payload.robot_positions]
+    row.phases = {
+        "auto": [p.model_dump() for p in payload.auto],
+        "teleop": [p.model_dump() for p in payload.teleop],
+        "endgame": [p.model_dump() for p in payload.endgame],
+    }
     row.notes = payload.notes
 
     db.commit()
